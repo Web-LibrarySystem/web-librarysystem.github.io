@@ -4106,6 +4106,33 @@ refreshAfterRegister(
 );
 }
 
+/*--------------------------
+　　ISBNチェック関数
+--------------------------*/
+
+function isValidISBN13(isbn) {
+
+    if (!/^\d{13}$/.test(isbn)) {
+        return false;
+    }
+
+    let sum = 0;
+
+    for (let i = 0; i < 12; i++) {
+
+        const digit = Number(isbn[i]);
+
+        sum += (i % 2 === 0)
+            ? digit
+            : digit * 3;
+    }
+
+    const checkDigit =
+        (10 - (sum % 10)) % 10;
+
+    return checkDigit === Number(isbn[12]);
+}
+
 
 /* -----------------------------------
    カメラ読み取り（ISBN）
@@ -4163,24 +4190,35 @@ camDiv.style =
 
     let lastScanTime = 0;
 
-    Quagga.init({
+    /* ISBN一致回数管理 */
+    let detectedCounts = {};
 
-        inputStream: {
-            name: "Live",
-            type: "LiveStream",
-            target: document.querySelector(
-                "#camera"
-            ),
-            constraints: {
-                facingMode: "environment"
-            }
-        },
-
-        decoder: {
-            readers: ["ean_reader"]
+Quagga.init({
+    inputStream: {
+        name: "Live",
+        type: "LiveStream",
+        target: document.querySelector("#camera"),
+        constraints: {
+            facingMode: "environment",
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
         }
+    },
 
-    }, function(err) {
+    locator: {
+        patchSize: "large",
+        halfSample: false
+    },
+
+    numOfWorkers:
+        navigator.hardwareConcurrency || 4,
+
+    frequency: 10,
+
+    decoder: {
+        readers: ["ean_reader"]
+    }
+}, function(err) {
 
         if (err) {
             console.log(err);
@@ -4204,12 +4242,27 @@ camDiv.style =
         const code =
             data.codeResult.code;
 
-        if (
-            !code.startsWith("978") &&
-            !code.startsWith("979")
-        ) {
-            return;
-        }
+if (
+    code.length !== 13 ||
+    (
+        !code.startsWith("978") &&
+        !code.startsWith("979")
+    )
+) {
+    return;
+}
+
+if (!isValidISBN13(code)) {
+    return;
+}
+
+detectedCounts[code] =
+    (detectedCounts[code] || 0) + 1;
+
+if (detectedCounts[code] < 3) {
+    return;
+}
+
 
         if (
             code === lastCode &&

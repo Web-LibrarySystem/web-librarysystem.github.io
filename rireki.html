@@ -4159,7 +4159,7 @@ top.innerHTML = `
     color:#005588;
     margin-bottom:10px;
 ">
-本の裏面の２段になっているバーコードをカメラで読み取ってください。
+明るい場所で、本の裏面の２段になっているバーコードをカメラで読み取ってください。
 </div>
 
 <div
@@ -4172,7 +4172,7 @@ top.innerHTML = `
         margin-bottom:10px;
     "
 >
-📷 ISBN確認中...
+📷 バーコード読取中...
 0/3
 </div>
 `;
@@ -4279,7 +4279,7 @@ const status =
 
 if (status) {
     status.textContent =
-        `📷 ISBN確認中... ${count}/3`;
+        `📷 バーコード読取中... ${count}/3`;
 }
 
 if (count < 3) {
@@ -4327,7 +4327,7 @@ if (count < 3) {
 
 if (status) {
     status.textContent =
-        "✅ ISBN確認完了";
+        "✅ バーコード読取完了";
 }
         cameraStopped = true;
 

@@ -4194,20 +4194,15 @@ camDiv.style =
     let detectedCounts = {};
 
 Quagga.init({
+
     inputStream: {
         name: "Live",
         type: "LiveStream",
         target: document.querySelector("#camera"),
-        constraints: {
-            facingMode: "environment",
-            width: { ideal: 1920 },
-            height: { ideal: 1080 }
-        }
-    },
 
-    locator: {
-        patchSize: "large",
-        halfSample: false
+        constraints: {
+            facingMode: "environment"
+        }
     },
 
     numOfWorkers:
@@ -4218,16 +4213,17 @@ Quagga.init({
     decoder: {
         readers: ["ean_reader"]
     }
+
 }, function(err) {
 
-        if (err) {
-            console.log(err);
-            return;
-        }
+    if (err) {
+        console.log(err);
+        return;
+    }
 
-        Quagga.start();
+    Quagga.start();
 
-    });
+});
 
     Quagga.onDetected(
         async function(data) {

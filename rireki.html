@@ -4161,6 +4161,20 @@ top.innerHTML = `
 ">
 本の裏面の２段になっているバーコードをカメラで読み取ってください。
 </div>
+
+<div
+    id="scan-status"
+    style="
+        text-align:center;
+        font-size:20px;
+        font-weight:bold;
+        color:#005588;
+        margin-bottom:10px;
+    "
+>
+📷 ISBN確認中...
+0/3
+</div>
 `;
 
 const camDiv =
@@ -4255,7 +4269,20 @@ if (!isValidISBN13(code)) {
 detectedCounts[code] =
     (detectedCounts[code] || 0) + 1;
 
-if (detectedCounts[code] < 3) {
+const count =
+    detectedCounts[code];
+
+const status =
+    document.getElementById(
+        "scan-status"
+    );
+
+if (status) {
+    status.textContent =
+        `📷 ISBN確認中... ${count}/3`;
+}
+
+if (count < 3) {
     return;
 }
 
@@ -4298,6 +4325,10 @@ if (detectedCounts[code] < 3) {
             return;
         }
 
+if (status) {
+    status.textContent =
+        "✅ ISBN確認完了";
+}
         cameraStopped = true;
 
         Quagga.stop();

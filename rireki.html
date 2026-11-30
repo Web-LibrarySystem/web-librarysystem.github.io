@@ -4683,6 +4683,7 @@ if (statsRange === "6m") {
             books.length;
 
 const ratingCount = {
+  0: 0,
   1: 0,
   2: 0,
   3: 0,
@@ -4697,20 +4698,18 @@ let ratedBooks = 0;
 
 books.forEach(book => {
 
-  const rating =
-    Number(book.rating) || 0;
+const rating =
+  Number(book.rating) || 0;
 
-  if (
-    rating >= 1 &&
-    rating <= 5
-  ) {
+ratingCount[rating]++;
 
-    ratingCount[rating]++;
-
-    ratingTotal += rating;
-
-    ratedBooks++;
-  }
+if (
+  rating >= 1 &&
+  rating <= 5
+) {
+  ratingTotal += rating;
+  ratedBooks++;
+}
 
 const authorKey =
   normalizeAuthorName(book.author);
@@ -4745,6 +4744,7 @@ const avgRating =
 
 const maxRatingCount =
 Math.max(
+    ratingCount[0],
     ratingCount[1],
     ratingCount[2],
     ratingCount[3],
@@ -4755,7 +4755,7 @@ Math.max(
 
 let ratingHtml = "";
 
-for(let star=5;star>=1;star--){
+for(let star=5;star>=0;star--){
 
     const count =
         ratingCount[star];
@@ -4771,38 +4771,41 @@ for(let star=5;star>=1;star--){
     gap:8px;
     margin-bottom:8px;
 ">
+
 <div style="
-    width:30px;
+    width:50px;
     font-weight:bold;
-    color:#000 !important;
+    color:#000;
 ">
-    ☆${star}
+    ${star === 0 ? '未評価' : '☆' + star}
 </div>
+
+<div style="
+    flex:1;
+    height:18px;
+    background:#eeeeee;
+    border-radius:10px;
+    overflow:hidden;
+">
     <div style="
-        flex:1;
-        height:18px;
-        background:#eeeeee;
-        border-radius:10px;
-        overflow:hidden;
-    ">
-        <div style="
-            width:${width}%;
-            height:100%;
-            background:#FFB300;
-        "></div>
-    </div>
-    <div style="
-        width:70px;
-        text-align:right;
-        font-weight:bold;
-        font-size:13px;
-    ">
-        ${count}冊
-    </div>
+        width:${width}%;
+        height:100%;
+        background:#FFB300;
+    "></div>
+</div>
+
+<div style="
+    width:70px;
+    text-align:right;
+    font-weight:bold;
+    font-size:13px;
+">
+    ${count}冊
+</div>
+
 </div>
 `;
 }
-
     const periodLabel =
         `${startDate.getFullYear()}年`
         +

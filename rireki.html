@@ -4940,32 +4940,26 @@ for(let star=1; star<=5; star++){
 
 }
 
-    monthlyRatingHtml += `
-    <div style="
-        margin-bottom:12px;
-    ">
-
+monthlyRatingHtml += `
 <div style="
-    font-size:14px;
-    font-weight:bold;
-    margin-bottom:4px;
+    margin-bottom:12px;
 ">
-    ${month}
-    （
-    ${detailText.join('　')}
-    ${detailText.length ? '　' : ''}
-    計:${total}冊
-    ）
-</div>
+    <div style="
+        font-size:14px;
+        font-weight:bold;
+        margin-bottom:4px;
+    ">
+        ${month}（合計${total}冊）
+    </div>
 
-        <div style="
-            display:flex;
-            height:24px;
-            border-radius:8px;
-            overflow:hidden;
-            background:#eeeeee;
-        ">
-    `;
+    <div style="
+        display:flex;
+        height:24px;
+        border-radius:8px;
+        overflow:hidden;
+        background:#eeeeee;
+    ">
+`;
 
 for(let star=0; star<=5; star++){
 
@@ -4989,9 +4983,17 @@ for(let star=0; star<=5; star++){
     `;
 }
 
-
 monthlyRatingHtml += `
     </div>
+
+    <div style="
+        font-size:14px;
+        margin-top:3px;
+        color:#000;
+    ">
+        ${detailText.join('　')}
+    </div>
+
 </div>
 `;
 });
@@ -5480,7 +5482,7 @@ ${ratingHtml}
 <h3>月別評価割合</h3>
 
 <div style="
-font-size:12px;
+font-size:14px;
 margin-bottom:10px;
 line-height:1.8;
 ">

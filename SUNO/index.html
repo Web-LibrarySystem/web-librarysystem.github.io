@@ -152,8 +152,21 @@ body {
 </head>
 
 <script>
-function openLibraryCalendar(lib){
 
+function goBack(){
+    const backPage =
+        sessionStorage.getItem(
+            "backPage"
+        );
+
+    if(backPage){
+        location.href = backPage;
+    }else{
+        history.back();
+    }
+}
+
+function openLibraryCalendar(lib){
     const form = document.createElement("form");
 
     form.method = "post";
@@ -187,7 +200,7 @@ margin:15px auto;
 
 <button
 class="back-button"
-onclick="location.href='../index.html'"
+onclick="goBack()"
 style="
 position:absolute;
 left:0;
@@ -199,7 +212,8 @@ transform:translateY(-50%);
 </button>
 
 <a
-href="../index.html"
+href="javascript:void(0)"
+onclick="goBack()"
 class="header-title"
 style="
 display:block;

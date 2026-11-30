@@ -4581,32 +4581,84 @@ function showStatistics() {
 
     let startYear;
     let startMonth;
+let startDate;
+const endDate =
+    new Date(
+        today.getFullYear(),
+        today.getMonth() + 1,
+        0
+    );
 
-    if (statsRange === "6m") {
+if (statsRange === "6m") {
 
-        startYear = today.getFullYear();
-        startMonth = today.getMonth() - 5;
+    startDate =
+        new Date(
+            today.getFullYear(),
+            today.getMonth() - 5,
+            1
+        );
 
-    } else if (statsRange === "1y") {
+} else if (statsRange === "1y") {
 
-        startYear = today.getFullYear();
-        startMonth = today.getMonth() - 11;
+    startDate =
+        new Date(
+            today.getFullYear(),
+            today.getMonth() - 11,
+            1
+        );
+
+} else if (statsRange === "3y") {
+
+    startDate =
+        new Date(
+            today.getFullYear(),
+            today.getMonth() - 35,
+            1
+        );
+
+} else if (statsRange === "all") {
+
+    const datedBooks =
+        allReadBooks
+        .filter(b => b.finishDate)
+        .sort(
+            (a,b) =>
+            a.finishDate.localeCompare(
+                b.finishDate
+            )
+        );
+
+    if (datedBooks.length === 0) {
+
+        startDate =
+            new Date(
+                today.getFullYear(),
+                today.getMonth() - 5,
+                1
+            );
 
     } else {
 
-        startYear = today.getFullYear();
-        startMonth = today.getMonth() - 35;
+        const oldest =
+            new Date(
+                datedBooks[0]
+                .finishDate
+                .replace(/-/g,"/")
+            );
+
+        const sixMonthsAgo =
+            new Date(
+                today.getFullYear(),
+                today.getMonth() - 5,
+                1
+            );
+
+        startDate =
+            oldest > sixMonthsAgo
+            ? sixMonthsAgo
+            : oldest;
     }
-
-    const startDate =
-        new Date(startYear, startMonth, 1);
-
-    const endDate =
-        new Date(
-            today.getFullYear(),
-            today.getMonth() + 1,
-            0
-        );
+}
 
     const books =
         allReadBooks.filter(book => {
@@ -4825,6 +4877,126 @@ Math.max(
     ),
     1
 );
+
+
+const ratingColors = {
+    0:"#9E9E9E", // 未評価
+    1:"#E53935", // ☆1
+    2:"#1E88E5", // ☆2
+    3:"#43A047", // ☆3
+    4:"#FB8C00", // ☆4
+    5:"#8E24AA"  // ☆5
+};
+
+let monthlyRatingHtml = "";
+
+months.forEach(month => {
+
+    const monthBooks =
+        books.filter(book =>
+            book.finishDate &&
+            book.finishDate.startsWith(month)
+        );
+
+    const total =
+        monthBooks.length;
+
+const counts = {
+    0:0,
+    1:0,
+    2:0,
+    3:0,
+    4:0,
+    5:0
+};
+
+monthBooks.forEach(book => {
+
+    const rating =
+        Number(book.rating) || 0;
+
+    counts[rating]++;
+
+});
+
+/* 区分ごとの冊数表示 */
+const detailText = [];
+
+if(counts[0] > 0){
+    detailText.push(
+        `未評価:${counts[0]}冊`
+    );
+}
+
+for(let star=1; star<=5; star++){
+
+    if(counts[star] > 0){
+
+        detailText.push(
+            `☆${star}:${counts[star]}冊`
+        );
+
+    }
+
+}
+
+    monthlyRatingHtml += `
+    <div style="
+        margin-bottom:12px;
+    ">
+
+<div style="
+    font-size:14px;
+    font-weight:bold;
+    margin-bottom:4px;
+">
+    ${month}
+    （
+    ${detailText.join('　')}
+    ${detailText.length ? '　' : ''}
+    計:${total}冊
+    ）
+</div>
+
+        <div style="
+            display:flex;
+            height:24px;
+            border-radius:8px;
+            overflow:hidden;
+            background:#eeeeee;
+        ">
+    `;
+
+for(let star=0; star<=5; star++){
+
+    const width =
+        total === 0
+        ? 0
+        : (counts[star] / total) * 100;
+
+    monthlyRatingHtml += `
+        <div
+            style="
+            width:${width}%;
+            background:${ratingColors[star]};
+            "
+            title="${
+                star === 0
+                ? '未評価'
+                : '☆' + star
+            } ${counts[star]}冊"
+        ></div>
+    `;
+}
+
+
+monthlyRatingHtml += `
+    </div>
+</div>
+`;
+});
+
+
 
 let monthlyHtml = "";
 
@@ -5234,10 +5406,15 @@ for(let i=0;i<=5;i++){
     直近1年
     </option>
 
-    <option value="3y"
-    ${statsRange==="3y"?"selected":""}>
-    直近3年
-    </option>
+<option value="3y"
+${statsRange==="3y"?"selected":""}>
+直近3年
+</option>
+
+<option value="all"
+${statsRange==="all"?"selected":""}>
+全期間
+</option>
 
     </select>
 
@@ -5280,7 +5457,7 @@ ${monthlyHtml}
 
 <hr style="margin:20px 0;">
 
-<h3>評価別冊数（全期間）</h3>
+<h3>評価別冊数</h3>
 
 <div style="
 background:#f5f5f5;
@@ -5300,10 +5477,38 @@ ${ratingHtml}
 
 <hr style="margin:20px 0;">
 
+<h3>月別評価割合</h3>
+
+<div style="
+font-size:12px;
+margin-bottom:10px;
+line-height:1.8;
+">
+<span style="color:#9E9E9E;">■</span>未評価　
+<span style="color:#E53935;">■</span>☆1　
+<span style="color:#1E88E5;">■</span>☆2　
+<span style="color:#43A047;">■</span>☆3　
+<span style="color:#FB8C00;">■</span>☆4　
+<span style="color:#8E24AA;">■</span>☆5
+</div>
+
+<div style="
+background:#f5f5f5;
+padding:10px;
+border-radius:8px;
+margin-bottom:20px;
+">
+
+${monthlyRatingHtml}
+
+</div>
+
+<hr style="margin:20px 0;">
+
 <h3 style="
 margin-bottom:0px;
 ">
-作家別読書冊数 TOP10（全期間）
+作家別読書冊数 TOP10
 </h3>
 <div style="
 font-size:14px;
@@ -5330,7 +5535,7 @@ ${authorHtml}
 <h3 style="
 margin-bottom:0px;
 ">
-作家別平均評価 TOP10（全期間）
+作家別平均評価 TOP10
 </h3>
 
 <div style="

@@ -81,6 +81,14 @@ const libraries = [
 }
 ];
 
+function moveToLibrary(url){
+    sessionStorage.setItem(
+        "backPage",
+        location.href
+    );
+    location.href = url;
+}
+
 /*画像の指定と、画像を押したときのリンク先*/
 const slideData = {
     "ogk-honkan": {
@@ -207,7 +215,8 @@ onclick="toggleFavorite('${lib.id}')"
 
 <a
 class="library-button"
-href="${lib.url}"
+href="javascript:void(0)"
+onclick="moveToLibrary('${lib.url}')"
 style="
 width:100%;
 display:block;
@@ -614,11 +623,10 @@ function renderFavoriteSlideshow(){
             ).join(" ");
 
         area.innerHTML = `
-        <a
-            href="${data.url}"
-            target="_blank"
-            rel="noopener noreferrer"
-            style="
+                <a
+                    href="javascript:void(0)"
+                    onclick="moveToLibrary('${data.url}')"
+                    style="
                 display:block;
                 text-decoration:none;
             "

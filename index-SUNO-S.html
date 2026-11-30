@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="図書館アプリ">
+
+
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="stylesheet" href="css/style.css">
+
+
+<title>図書館アプリ</title>
+
+
+<style>
+
+
+.library-button:active{
+
+
+    transform:translateY(2px);
+
+
+    box-shadow:
+        0 1px 4px rgba(0,0,0,0.08);
+
+
+}
+
+
+.header-title{
+    width:90%;
+    margin:15px auto;
+    color:#000000;   /*もとは5d8c72*/
+    text-align:center;
+    font-size:30px;
+    font-weight:700;
+    letter-spacing:0.08em;
+    font-family:
+        "Hiragino Maru Gothic ProN",
+        "ヒラギノ丸ゴ ProN",
+        sans-serif;
+    text-shadow:
+        1px 1px 2px rgba(255,255,255,0.5);
+}
+
+
+</style>
+
+
+</head>
+
+
+<script>
+
+/*ここで、図書館ボタンの追加削除ができる*/
+const libraries = [
+{
+    id: "ogk-honkan",
+    name: "大　垣",
+    fullName: "大垣市立図書館",
+    url: "./OGK/index.html"
+},
+{
+    id: "ogk-kamishizu",
+    name: "上石津",
+    fullName: "上石津図書館",
+    url: "./KAMI/index.html"
+},
+{
+    id: "ogk-sunomata",
+    name: "墨　俣",
+    fullName: "墨俣図書館",
+    url: "./SUNO/index.html"
+},
+{
+    id: "ogk-sunomata-S",
+    name: "墨俣小",
+    fullName: "墨俣小学校図書室",
+    url: "./SUNO-S/index.html"
+}
+];
+
+function moveToLibrary(url){
+    sessionStorage.setItem(
+        "backPage",
+        location.href
+    );
+    location.href = url;
+}
+
+/*画像の指定と、画像を押したときのリンク先*/
+const slideData = {
+    "ogk-honkan": {
+        image: "Top-ss/Top-ss-ogk.png",
+        url: "./OGK/index.html"
+    },
+    "ogk-kamishizu": {
+        image: "Top-ss/Top-ss-kami.png",
+        url: "./KAMI/index.html"
+    },
+    "ogk-sunomata": {
+        image: "Top-ss/Top-ss-suno.png",
+        url: "./SUNO/index.html"
+    },
+    "ogk-sunomata-S": {
+        image: "Top-ss/Top-ss-suno-S.png",
+        url: "./SUNO-S/index.html"
+    }
+};
+
+
+function getFavorites(){
+
+
+    return JSON.parse(
+        localStorage.getItem(
+            "favoriteLibraries"
+        ) || "[]"
+    );
+
+
+}
+
+
+function isFavorite(id){
+
+
+    return getFavorites().includes(id);
+
+
+}
+
+
+function toggleFavorite(id){
+
+
+    let favorites =
+        getFavorites();
+
+
+    if(favorites.includes(id)){
+
+
+        favorites =
+            favorites.filter(
+                x => x !== id
+            );
+
+
+    }else{
+
+
+        favorites.push(id);
+
+
+    }
+
+
+    localStorage.setItem(
+        "favoriteLibraries",
+        JSON.stringify(favorites)
+    );
+
+    renderLibraries();
+    renderFavoriteLibraries();
+    renderFavoriteSlideshow();
+
+}
+
+
+function renderLibraries(){
+
+
+    const area =
+        document.getElementById(
+            "library-list"
+        );
+
+
+    if(!area)return;
+
+
+    area.innerHTML = "";
+
+
+    const favorites =
+        JSON.parse(
+            localStorage.getItem(
+                "favoriteLibraries"
+            ) || "[]"
+        );
+
+
+    libraries.forEach(lib => {
+
+
+        const isFavorite =
+            favorites.includes(lib.id);
+
+
+        const card =
+            document.createElement("div");
+
+
+        card.className =
+            "library-card";
+
+
+        card.innerHTML =
+`
+<span
+class="favorite ${isFavorite ? 'on' : 'off'}"
+onclick="toggleFavorite('${lib.id}')"
+>
+★
+</span>
+
+
+<a
+class="library-button"
+href="javascript:void(0)"
+onclick="moveToLibrary('${lib.url}')"
+style="
+width:100%;
+display:block;
+text-align:center;
+"
+>
+${lib.fullName}
+</a>
+`;
+        area.appendChild(card);
+
+
+    });
+
+
+}
+
+
+function renderFavoriteLibraries(){
+
+
+    const area =
+        document.getElementById(
+            "favorite-library-menu"
+        );
+
+
+    if(!area) return;
+
+
+    const favorites =
+        JSON.parse(
+            localStorage.getItem(
+                "favoriteLibraries"
+            ) || "[]"
+        );
+
+
+let html =
+`
+<div
+style="
+background:linear-gradient(
+90deg,
+#559966,
+#6aae7b
+);
+color:white;
+text-align:center;
+font-size:20px;
+font-weight:bold;
+padding:6px 0;
+border-radius:12px 12px 0 0;
+margin:-15px -15px 10px -15px;
+box-shadow:none;
+"
+>
+図書館一覧
+</div>
+`;
+
+    libraries.forEach(lib => {
+
+
+        if(!favorites.includes(lib.id))
+            return;
+
+
+        let bgColor = "#e3f2fd"; // デフォルト
+
+
+/*図書館一覧の色指定*/
+if(lib.id === "ogk-honkan"){
+    bgColor = "#ffffff";   // 大垣のボタンの色
+}else if(lib.id === "ogk-kamishizu"){
+    bgColor = "#ffffff";   // 上石津のボタンの色
+}else if(lib.id === "ogk-sunomata"){
+    bgColor = "#ffffff";   // 墨俣のボタンの色
+}else if(lib.id === "ogk-sunomata-S"){
+    bgColor = "#ffffff";   // 墨俣小のボタンの色
+}
+
+
+html +=
+`
+<a
+href="${lib.url}"
+style="
+display:block;
+text-align:center;
+padding:4px;
+margin-bottom:8px;
+text-decoration:none;
+color:#333;
+font-weight:bold;
+background:${bgColor};
+border-radius:10px;
+box-shadow:0 2px 6px rgba(0,0,0,0.15);
+border:1px solid rgba(0,0,0,0.08);
+transition:all 0.15s ease;
+"
+>
+${lib.name}
+</a>
+`;
+
+
+    });
+
+
+    html +=
+`
+<button
+onclick="toggleLibraryArea()"
+style="
+width:100%;
+margin-top:8px;/*登録の上の余白*/
+padding:10px;
+background:#f0f0f0;
+border:none;
+border-radius:12px;
+cursor:pointer;
+font-size:15px;
+font-weight:bold;
+color:#000000;
+box-shadow:0 2px 6px rgba(0,0,0,0.10);
+"
+>
+登　録
+</button>
+`;
+
+    area.innerHTML = html;
+}
+
+function renderBookStats(){
+
+
+    const books =
+        JSON.parse(
+            localStorage.getItem("books") || "[]"
+        );
+
+const reserved =
+    books.filter(
+        b => b.reserved
+    ).length;
+
+const wishlist =
+    books.filter(
+        b => b.status === "wishlist"
+    ).length;
+
+    const reading =
+        books.filter(
+            b => b.status === "reading"
+        ).length;
+
+
+    const read =
+        books.filter(
+            b => b.status === "read"
+        ).length;
+
+
+    const statsArea =
+        document.getElementById(
+            "book-stats-card"
+        );
+
+
+    if(statsArea){
+
+
+statsArea.innerHTML =
+    "読みたい：" + wishlist + "冊" +
+    "<br><span style='font-size:12px;'>（うち予約済：" + reserved + "冊）</span><br>" +
+    "読書中　：" + reading + "冊<br>" +
+    "読んだ　：" + read + "冊";
+
+    }
+
+    const monthData = {};
+
+
+    for(let i=5;i>=0;i--){
+
+
+        const d = new Date();
+
+
+        d.setMonth(
+            d.getMonth() - i
+        );
+
+
+        const month =
+            d.toISOString().substring(0,7);
+
+
+        monthData[month] = 0;
+
+
+    }
+
+
+    books.forEach(book => {
+
+
+        if(
+            book.status === "read" &&
+            book.finishDate
+        ){
+
+
+            const month =
+                book.finishDate.substring(0,7);
+
+
+            if(month in monthData){
+
+
+                monthData[month]++;
+
+
+            }
+
+
+        }
+
+
+    });
+
+
+    const max =
+        Math.max(
+            ...Object.values(monthData),
+            1
+        );
+
+
+let html =
+`
+<div
+style="
+display:flex;
+justify-content:space-between;
+align-items:flex-end;
+width:100%;
+height:200px;
+margin:0 auto;
+"
+>
+`;
+
+
+Object.entries(monthData).forEach(
+    ([month,count]) => {
+
+
+    const height =
+        Math.max((count / max) * 140,0); /* グラフの最高と最低 */
+
+
+    html +=
+`
+<div
+style="
+display:flex;
+flex-direction:column;
+justify-content:flex-end;
+align-items:center;
+flex:1;
+height:100%;
+"
+>
+
+
+<div
+style="
+font-size:14px;
+font-weight:bold;
+margin-bottom:4px;
+color:#001144;  /*グラフの棒の上の数字（冊数）*/
+"
+>
+${count}
+</div>
+
+
+<div
+style="
+width:70%;
+height:${height}px;
+background:#1D4ED8;  /*グラフの棒の色　元は6C9BD2*/
+border-radius:8px 8px 0 0;
+"
+>
+</div>
+
+
+<div
+style="
+margin-top:6px;
+font-size:18px;
+color:#000000;   /*グラフの○月の色*/
+"
+>
+${parseInt(month.substring(5))}月
+</div>
+
+
+</div>
+`;
+});
+
+
+
+
+    html += "</div>";
+
+
+    const chart =
+        document.getElementById(
+            "month-chart"
+        );
+
+
+    if(chart){
+
+
+        chart.innerHTML = html;
+
+
+    }
+
+
+}
+
+let slideIndex = 0;
+let slideTimer = null;
+
+let touchStartX = 0;
+
+function renderFavoriteSlideshow(){
+
+    const area =
+        document.getElementById(
+            "favorite-slideshow"
+        );
+
+    if(!area) return;
+
+    const favorites =
+        getFavorites();
+
+    const slides =
+        favorites.filter(
+            id => slideData[id]
+        );
+
+    if(slides.length === 0){
+
+        area.innerHTML = `
+        <div
+            onclick="toggleLibraryArea()"
+            style="
+                height:140px;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                font-weight:bold;
+                color:#666;
+                cursor:pointer;
+            "
+        >
+            お気に入りの図書館を登録してください
+        </div>
+        `;
+
+        return;
+    }
+
+    function draw(){
+
+        const id =
+            slides[slideIndex];
+
+        const data =
+            slideData[id];
+
+        const dots =
+            slides.map(
+                (_,i)=>
+                `<span style="
+                    font-size:18px;
+                    color:${i===slideIndex ? '#005588' : '#cccccc'};
+                ">●</span>`
+            ).join(" ");
+
+        area.innerHTML = `
+                <a
+                    href="javascript:void(0)"
+                    onclick="moveToLibrary('${data.url}')"
+                    style="
+                display:block;
+                text-decoration:none;
+            "
+        >
+<img
+    src="${data.image}"
+    style="
+        width:100%;
+        height:140px;
+        object-fit:contain;
+        background:#DDF0DD;
+        display:block;
+        border-radius:10px;
+    "
+>
+</a>
+
+<div
+style="
+    text-align:center;
+    font-size:13px;
+    font-weight:bold;
+    color:#336633;
+    margin-top:6px;13:48 2026/11/21
+    margin-bottom:4px;
+">
+    画像クリックで各館メニューへ移動
+</div>
+
+<div style="
+    text-align:center;
+    margin-top:8px;
+">
+    ${dots}
+</div>
+`;
+
+}
+
+if(slideTimer){
+    clearInterval(slideTimer);
+}
+
+if(slides.length > 1){
+        slideTimer =
+            setInterval(()=>{
+
+                slideIndex =
+                    (slideIndex + 1)
+                    % slides.length;
+
+                draw();
+
+            },7000);	/*上部のスライドの動作間隔*/
+    }
+const slideArea =
+    document.getElementById(
+        "favorite-slideshow"
+    );
+
+slideArea.ontouchstart = function(e){
+
+    touchStartX =
+        e.changedTouches[0].screenX;
+
+};
+
+slideArea.ontouchend = function(e){
+    const touchEndX =
+        e.changedTouches[0].screenX;
+
+    const diff =
+        touchStartX - touchEndX;
+
+    if(diff > 50){
+    slideIndex =
+        (slideIndex - 1 +
+         slides.length)
+        % slides.length;
+    draw();
+}else if(diff < -50){
+    slideIndex =
+        (slideIndex + 1)
+        % slides.length;
+    draw();
+}
+};
+
+draw();
+
+}
+
+function toggleLibraryArea(){
+
+
+    const area =
+        document.getElementById(
+            "library-area"
+        );
+
+
+    if(area.style.display === "none"){
+
+
+        area.style.display = "block";
+
+
+        area.open = true;
+
+
+        area.scrollIntoView({
+            behavior:"smooth",
+            block:"start"
+        });
+
+
+    }else{
+
+
+        area.style.display = "none";
+
+
+    }
+
+
+}
+
+
+window.onload = function(){
+    renderLibraries();
+    renderBookStats();
+    renderFavoriteLibraries();
+    renderFavoriteSlideshow();
+};
+
+function closeLibraryArea(){
+    const area =
+        document.getElementById(
+            "library-area"
+        );
+
+
+    area.open = false;
+    area.style.display = "none";
+}
+
+
+</script>
+
+
+<body>
+
+
+<div class="header-title">
+  📚 図書館アプリ📚
+</div>
+
+
+<!-- お気に入りの図書館 -->
+
+<div
+style="
+width:90%;
+margin:15px auto;
+background:#DDF0DD;
+border:1px solid #cfe3cf;
+border-radius:12px;
+overflow:hidden;
+box-sizing:border-box;
+"
+>
+
+<div
+style="
+background:#559966;
+color:#FFFFFF;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+padding:6px 0;
+"
+>
+お気に入りの図書館
+</div>
+
+<div
+id="favorite-slideshow"
+style="
+padding:6px;
+"
+>
+</div>
+
+</div>
+
+<!-- 中段 -->
+
+
+<div
+style="
+width:90%;
+margin:15px auto;
+background:#DDF0DD;
+border:1px solid #cfe3cf;
+border-radius:12px;
+overflow:hidden;
+box-sizing:border-box;
+"
+>
+
+<div
+style="
+background:#559966;
+color:#FFFFFF;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+padding:6px 0;
+"
+>
+メニュー
+</div>
+
+<div
+style="
+padding:10px;
+"
+>
+
+<div
+style="
+display:flex;
+gap:12px;
+align-items:stretch;
+"
+>
+
+  <!-- 左 -->
+
+
+  <div
+style="
+width:50%;
+display:flex;
+flex-direction:column;
+gap:10px;
+"
+>
+
+
+<div
+class="library-card"
+style="
+margin:0;
+display:block;
+text-decoration:none;
+color:#333;
+background:#ffffff;
+border:1px solid rgba(0,0,0,0.08);
+border-radius:12px;
+padding:15px;
+box-sizing:border-box;
+"
+>
+
+<div
+style="
+background:linear-gradient(
+90deg,
+#559966,
+#6aae7b
+);
+color:white;
+text-align:center;
+font-size:20px;
+font-weight:bold;
+padding:6px 0;
+border-radius:12px 12px 0 0;
+margin:-15px -15px 10px -15px;
+box-shadow:none;
+"
+>
+読書ノート
+</div>
+
+<div
+id="book-stats-card"
+style="
+line-height:2;
+text-align:center;
+font-size:15px;
+font-weight:bold;
+"
+>
+</div>
+
+
+<a
+href="rireki.html"
+style="
+display:block;
+width:100%;
+margin-top:10px;
+padding:10px;
+background:#f0f0f0;
+border-radius:12px;
+text-align:center;
+font-size:14px;
+font-weight:bold;
+box-sizing:border-box;
+box-shadow:0 2px 6px rgba(0,0,0,0.10);
+text-decoration:none;
+color:#333;
+"
+>
+詳細を見る
+
+</a>
+
+</div>
+</div>
+
+  <!-- 右 -->
+
+
+<div
+style="
+width:45%;
+display:flex;
+flex-direction:column;
+gap:12px;
+"
+>
+
+
+<div
+id="favorite-library-menu"
+class="library-card"
+style="
+margin:0;
+padding:15px;
+display:block;
+"
+>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+
+<!-- 図書館一覧 -->
+
+
+<details
+  id="library-area"
+  class="library-card"
+  style="
+    width:90%;
+    margin:0 auto 20px auto;
+    display:none;
+    box-sizing:border-box;
+  "
+>
+
+
+  <summary
+style="
+display:flex;
+justify-content:space-between;
+align-items:center;
+cursor:pointer;
+font-size:22px;
+font-weight:bold;
+"
+>
+<span>🏛 図書館一覧</span>
+
+
+<button
+type="button"
+onclick="
+event.preventDefault();
+event.stopPropagation();
+closeLibraryArea();
+"
+style="
+font-size:14px;
+padding:4px 10px;
+border:none;
+border-radius:8px;
+background:#ddd;
+cursor:pointer;
+"
+>
+閉じる
+</button>
+</summary>
+
+
+  <h4>
+    ☆を押してお気に入り登録できます<br>
+    お気に入りに登録すると「図書館一覧」に表示されます
+  </h4>
+
+
+  <div
+    id="library-list"
+    class="library-list"
+  >
+  </div>
+
+
+</details>
+
+
+<!-- カーリル岐阜へのリンク -->
+<a
+  href="https://calil.jp/local/gifu"
+  target="_blank"
+  rel="noopener noreferrer"
+  style="
+    width:90%;
+    margin:0 auto 20px auto;
+    box-sizing:border-box;
+    clear:both;
+    display:block;
+    text-decoration:none;
+    font-weight:bold;
+    color:#000000;
+    text-align:left;
+    padding:10px;
+    margin-bottom:8px;
+    background:#ffffff;
+    border-radius:12px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.10);
+    border:1px solid rgba(0,0,0,0.08);
+  "
+>
+  🔍岐阜県内図書館　横断検索（別サイトへ）
+</a>
+
+
+<!-- 受賞作品 -->
+
+<details
+  class="library-card"
+  style="
+    display:block;
+    width:90%;
+    margin:0 auto 20px auto;
+    box-sizing:border-box;
+    clear:both;
+  "
+>
+
+  <summary
+    style="
+      cursor:pointer;
+      font-size:18px;
+      font-weight:bold;
+      color:#000000;
+    "
+  >
+    🏆 受賞作品
+  </summary>
+
+  <div
+    style="
+      margin-top:15px;
+      line-height:2;
+    "
+  >
+
+<a
+  href="https://www.hontai.or.jp/history/"
+  target="_blank"
+  rel="noopener noreferrer"
+  style="
+    display:block;
+    text-decoration:none;
+    font-weight:bold;
+    color:#000000;
+    text-align:left;
+    padding:10px;
+    margin-bottom:8px;
+    background:#ffffff;
+    border-radius:12px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.10);
+    border:1px solid rgba(0,0,0,0.08);
+  "
+>
+  🏆 本屋大賞 歴代受賞作（別サイトへ）
+</a>
+
+<a
+  href="https://bungakushinko.or.jp/award/akutagawa/list.html"
+  target="_blank"
+  rel="noopener noreferrer"
+  style="
+    display:block;
+    text-decoration:none;
+    font-weight:bold;
+    color:#000000;
+    text-align:left;
+    padding:10px;
+    margin-bottom:8px;
+    background:#ffffff;
+    border-radius:12px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.10);
+    border:1px solid rgba(0,0,0,0.08);
+  "
+>
+  ✒️ 芥川賞 受賞者一覧（別サイトへ）
+</a>
+
+<a
+  href="https://bungakushinko.or.jp/award/naoki/list.html"
+  target="_blank"
+  rel="noopener noreferrer"
+  style="
+    display:block;
+    text-decoration:none;
+    font-weight:bold;
+    color:#000000;
+    text-align:left;
+    padding:10px;
+    margin-bottom:8px;
+    background:#ffffff;
+    border-radius:12px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.10);
+    border:1px solid rgba(0,0,0,0.08);
+  "
+>
+  📖 直木賞 受賞者一覧（別サイトへ）
+</a>
+
+  </div>
+
+</details>
+
+
+
+<!-- QRコード -->
+
+
+<details
+  class="library-card"
+  style="
+    display:block;
+    width:90%;
+    margin:0 auto 20px auto;
+    box-sizing:border-box;
+    clear:both;
+  "
+>
+
+  <summary
+    style="
+      cursor:pointer;
+      font-size:18px;
+      font-weight:bold;
+    "
+  >
+    📱 ＱＲ表示
+  </summary>
+
+
+  <p>
+    こちらのQRコードを読み込むことで、他の端末で利用できます。<br>
+    データは共有されませんので、友人やご家族とご利用ください。
+  </p>
+
+
+  <img
+    src="QR.png"
+    alt="QRコード"
+    style="
+      width:40%;
+      display:block;
+      margin:10px auto;
+      border-radius:16px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.08);
+    "
+  >
+
+
+</details>
+
+<div style="text-align:center; line-height:2; width:90%; margin:0 auto;">
+
+  <a
+    href="javascript:void(0);"
+    onclick="
+      const area=document.getElementById('guide-area');
+      area.style.display=
+        area.style.display==='none' ? 'block' : 'none';
+    "
+  >
+    初めて利用される方へ
+  </a>
+
+  <div
+    id="guide-area"
+    style="
+      display:none;
+      text-align:left;
+      margin-top:15px;
+      margin-bottom:15px;
+      line-height:1.8;
+    "
+  >
+    本アプリをご利用いただきありがとうございます。<br>
+    ホーム画面に追加すると、アプリのようにワンタップで開くことができ、便利にご利用いただけます。<br><br>
+
+    <strong>【iPhoneの場合】</strong><br>
+    ① この画面を開いたまま、画面下部の「…」を押します。<br>
+    ② 「共有」ボタンを押します。<br>
+    ③ 「表示を増やす」を押します。<br>
+    ④ 「ホーム画面に追加」を押します。<br>
+    ⑤ 右上の「追加」を押します。<br><br>
+
+    ※「表示を増やす」が見つからない場合は、メニューを下から上へスクロールしてください。<br><br>
+
+    <strong>【Androidの場合】</strong><br>
+    各端末ごとに設定方法が異なるため各端末の設定に従ってください。
+  </div>
+<br>
+  <a href="mennseki.html">
+    免責事項
+  </a>
+
+</div>
+<br>
+
+
+</body>
+
+
+</html>
+

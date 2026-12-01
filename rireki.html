@@ -689,18 +689,9 @@ function getTodayJP() {
 /* -----------------------------------
    予約済へ移動
 ----------------------------------- */
-async function moveToReserved(index) {
+function moveToReserved(index) {
     const books =
         BooksManager.getBooks();
-
-    const ok = await confirmRatingReset(
-        books[index],
-        "wishlist"
-    );
-
-    if (!ok) {
-        return;
-    }
 
     books[index].status =
         "wishlist";
@@ -3197,122 +3188,7 @@ function cancelEdit() {
     );
 }
 
-/*
-戻り値
-true  : 移動続行
-false : 移動中止
-*/
-async function confirmRatingReset(book, newStatus) {
 
-    if (
-        book.status !== "read" ||
-        newStatus === "read" ||
-        Number(book.rating || 0) <= 0
-    ) {
-        return true;
-    }
-
-    return new Promise(resolve => {
-
-        const dialog = document.createElement("div");
-
-        dialog.style = `
-            position:fixed;
-            left:0;
-            top:0;
-            width:100%;
-            height:100%;
-            background:rgba(0,0,0,0.5);
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            z-index:99999;
-        `;
-
-        dialog.innerHTML = `
-        <div style="
-            background:white;
-            border-radius:12px;
-            padding:16px;
-            width:280px;
-            text-align:center;
-        ">
-            <div style="
-                font-size:18px;
-                font-weight:bold;
-                margin-bottom:12px;
-            ">
-                この本は評価済みです
-            </div>
-
-            <div style="
-                margin-bottom:15px;
-                line-height:1.6;
-            ">
-                評価を「未評価」に戻しますか？
-            </div>
-
-            <button
-                class="back-button"
-                style="width:100%;margin-bottom:8px;"
-                onclick="
-                    window.__ratingResetResult='reset';
-                ">
-                未評価に戻して移動
-            </button>
-
-            <button
-                class="back-button"
-                style="width:100%;margin-bottom:8px;"
-                onclick="
-                    window.__ratingResetResult='keep';
-                ">
-                未評価に戻さず移動
-            </button>
-
-            <button
-                class="back-button"
-                style="width:100%;"
-                onclick="
-                    window.__ratingResetResult='cancel';
-                ">
-                移動をキャンセル
-            </button>
-        </div>
-        `;
-
-        window.__ratingResetResult = null;
-
-        document.body.appendChild(dialog);
-
-        const timer = setInterval(() => {
-
-            if (!window.__ratingResetResult) {
-                return;
-            }
-
-            clearInterval(timer);
-
-            const result =
-                window.__ratingResetResult;
-
-            dialog.remove();
-
-            if (result === "reset") {
-                book.rating = 0;
-                resolve(true);
-            }
-            else if (result === "keep") {
-                resolve(true);
-            }
-            else {
-                resolve(false);
-            }
-
-        }, 100);
-
-    });
-}
 
 /* -----------------------------------
    読んだ本へ移動
@@ -3349,18 +3225,9 @@ refreshAfterRegister(
 /* -----------------------------------
    読書中へ移動
 ----------------------------------- */
-async function moveToReading(index) {
+function moveToReading(index) {
     const books =
         BooksManager.getBooks();
-
-    const ok = await confirmRatingReset(
-        books[index],
-        "reading"
-    );
-
-    if (!ok) {
-        return;
-    }
 
     books[index].status =
     "reading";
@@ -3395,18 +3262,9 @@ refreshAfterRegister(
 /* -----------------------------------
    読みたい本へ移動
 ----------------------------------- */
-async function moveToWishlist(index) {
+function moveToWishlist(index) {
     const books =
         BooksManager.getBooks();
-
-    const ok = await confirmRatingReset(
-        books[index],
-        "wishlist"
-    );
-
-    if (!ok) {
-        return;
-    }
 
     books[index].status =
         "wishlist";
@@ -3572,11 +3430,6 @@ ${statusName}
         books.findIndex(
             b => b.isbn === info.isbn
         );
-
-confirmRatingReset(
-    books[index],
-    info.status
-);
 
     books[index].status =
         info.status;
@@ -4148,11 +4001,6 @@ ${statusName}
             books.findIndex(
                 b => b.isbn === info.isbn
             );
-
-confirmRatingReset(
-    books[index],
-    info.status
-);
 
         books[index].status =
             info.status;

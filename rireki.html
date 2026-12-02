@@ -236,7 +236,7 @@ color:inherit;
 cursor:pointer;
 "
 >
-　 読書ノート📖
+　 📖読書ノート📖
 </a>
 
 <!-- 上段：ボタン -->
@@ -351,6 +351,16 @@ window.editReturnMode = "";
 let descriptionVisible = false;
 
 function goBack() {
+
+    /* 実績画面の場合 */
+
+    if(currentScreen === "achievements"){
+
+        drawTopButtons();
+        renderMonthChart();
+        return;
+
+    }
 
     window.isSearchMode = false;
     window.currentSearchKeyword = "";
@@ -1702,9 +1712,49 @@ color:#000;
 
 読書中　：${readingCount}冊<br>
 読んだ　：${readCount}冊
+
+</div>
+
+<hr style="
+width:100%;
+margin:10px 0;
+border:none;
+border-top:1px solid #cccccc;
+">
+
+<div
+id="reader-rank-area"
+style="
+width:100%;
+text-align:center;
+cursor:pointer;
+"
+onclick="
+event.stopPropagation();
+showAchievements();
+"
+>
+
+<div style="
+font-size:15px;
+font-weight:bold;
+color:#8B6D00;
+">
+🏆 読書家ランク
+</div>
+
+<div style="
+font-size:16px;
+font-weight:bold;
+margin-top:4px;
+">
+${getReaderRank().title}
+</div>
+
 </div>
 
 <div style="flex:1;"></div>
+
 `;
 noteCard.style.cursor = "pointer";
 
@@ -2042,6 +2092,33 @@ line-height:1;
 statsCard.onclick =
 showStatistics;
 
+const achievementCard =
+document.createElement("div");
+
+achievementCard.className =
+"top-menu-card";
+
+achievementCard.style.width =
+"100%";
+
+achievementCard.style.cursor =
+"pointer";
+
+achievementCard.innerHTML =
+`
+<div style="
+font-size:1.17em;
+font-weight:bold;
+text-align:center;
+padding:0;
+line-height:1;
+">
+🏅 実績
+</div>
+`;
+
+achievementCard.onclick =
+showAchievements;
 const backupArea =
 document.getElementById(
     "backup-area"
@@ -2065,11 +2142,13 @@ document.getElementById(
 */
   backupArea.appendChild(btnHelp);
 
-  rightColumn.appendChild(statsCard);
+rightColumn.appendChild(statsCard);
 
+rightColumn.appendChild(
+achievementCard
+);
 
 renderMonthChart();
-
 }
 
 
@@ -4508,6 +4587,165 @@ function normalizeSearchText(text){
 
 }
 
+/* -----------------------------------
+   読書ランク・実績計算
+----------------------------------- */
+
+const POINTS = {
+    firstRegister: 10,
+    readBook: 1,
+    rating: 1,
+    comment: 2
+};
+
+function getAchievementData() {
+
+    const books = BooksManager.getBooks();
+
+    const readBooks =
+        books.filter(
+            b => b.status === "read"
+        );
+
+    const readCount =
+        readBooks.length;
+
+    const ratingCount =
+        readBooks.filter(
+            b =>
+                Number(b.rating || 0) > 0
+        ).length;
+
+    const commentCount =
+        readBooks.filter(
+            b =>
+                (b.comment || "")
+                .trim()
+                .length >= 30
+        ).length;
+
+    const authorMap = {};
+
+    readBooks.forEach(book => {
+
+        const author =
+            normalizeAuthorName(
+                book.author
+            );
+
+        if (!author) return;
+
+        authorMap[author] =
+            (authorMap[author] || 0) + 1;
+
+    });
+
+    const authorCount =
+        Object.values(authorMap)
+        .filter(count => count >= 3)
+        .length;
+
+    let totalPoints = 0;
+
+    if (books.length >= 1) {
+        totalPoints +=
+            POINTS.firstRegister;
+    }
+
+    totalPoints +=
+        readCount *
+        POINTS.readBook;
+
+    totalPoints +=
+        ratingCount *
+        POINTS.rating;
+
+    totalPoints +=
+        commentCount *
+        POINTS.comment;
+
+    return {
+        books,
+        readCount,
+        ratingCount,
+        commentCount,
+        authorCount,
+        totalPoints
+    };
+}
+
+function getReaderRank() {
+
+    const data =
+        getAchievementData();
+
+    const points =
+        data.totalPoints;
+
+    const level =
+        Math.floor(
+            points / 50
+        ) + 1;
+
+    let title = "";
+
+    if (level <= 5) {
+
+        title =
+            "新人読書家Lv" + level;
+
+    } else if (level <= 10) {
+
+        title =
+            "読書家Lv" +
+            (level - 5);
+
+    } else if (level <= 15) {
+
+        title =
+            "上級読書家Lv" +
+            (level - 10);
+
+    } else if (level <= 20) {
+
+        title =
+            "読書マスターLv" +
+            (level - 15);
+
+    } else if (level <= 25) {
+
+        title =
+            "本の賢者Lv" +
+            (level - 20);
+
+    } else if (level <= 30) {
+
+        title =
+            "図書館の主Lv" +
+            (level - 25);
+
+    } else {
+
+        title =
+            "伝説の読書家Lv" +
+            (level - 30);
+
+    }
+
+    const nextLevelPoint =
+        level * 50;
+
+    const remainPoint =
+        nextLevelPoint - points;
+
+    return {
+        level,
+        title,
+        points,
+        remainPoint
+    };
+}
+
 function showStatistics() {
 
     currentScreen = "stats";
@@ -5594,6 +5832,254 @@ x1="20"
     `;
 }
 
+/* -----------------------------------
+   実績画面
+----------------------------------- */
+
+function showAchievements(){
+
+    currentScreen = "achievements";
+
+    document.getElementById(
+        "month-chart-area"
+    ).style.display = "none";
+
+    const data =
+        getAchievementData();
+
+    const rank =
+        getReaderRank();
+
+    const achievements = [
+
+        {
+            name:"初回登録",
+            point:10,
+            achieved:data.books.length >= 1
+        },
+
+        {
+            name:"本を10冊読了",
+            point:10,
+            achieved:data.readCount >= 10
+        },
+
+        {
+            name:"本を30冊読了",
+            point:20,
+            achieved:data.readCount >= 30
+        },
+
+        {
+            name:"読書冊数50冊達成",
+            point:30,
+            achieved:data.readCount >= 50
+        },
+
+        {
+            name:"本を100冊読了",
+            point:50,
+            achieved:data.readCount >= 100
+        },
+
+        {
+            name:"評価を10冊入力",
+            point:10,
+            achieved:data.ratingCount >= 10
+        },
+
+        {
+            name:"評価50冊入力",
+            point:20,
+            achieved:data.ratingCount >= 50
+        },
+
+        {
+            name:"感想を10冊入力",
+            point:20,
+            achieved:data.commentCount >= 10
+        },
+
+        {
+            name:"感想20冊入力",
+            point:20,
+            achieved:data.commentCount >= 20
+        },
+
+        {
+            name:"感想50冊入力",
+            point:50,
+            achieved:data.commentCount >= 50
+        },
+
+        {
+            name:"読んだ作家5人突破",
+            point:10,
+            achieved:data.authorCount >= 5
+        },
+
+        {
+            name:"読んだ作家10人突破",
+            point:20,
+            achieved:data.authorCount >= 10
+        }
+
+    ];
+
+    const notAchieved =
+        achievements.filter(
+            a => !a.achieved
+        );
+
+    const achieved =
+        achievements.filter(
+            a => a.achieved
+        );
+
+    const top =
+        document.getElementById(
+            "top-area"
+        );
+
+    top.innerHTML =
+    `
+    <div style="text-align:left;">
+
+    <h3>
+    読書家ランク
+    </h3>
+
+    <div style="
+    background:#FFF8D6;
+    border-radius:12px;
+    padding:12px;
+    margin-bottom:15px;
+    ">
+
+    <div style="
+    font-size:22px;
+    font-weight:bold;
+    ">
+    ${rank.title}
+    </div>
+
+    <div style="
+    margin-top:8px;
+    ">
+    現在ポイント：
+    <b>${rank.points}pt</b>
+    </div>
+
+    <div>
+    次レベルまで：
+    <b>${Math.max(rank.remainPoint,0)}pt</b>
+    </div>
+
+    </div>
+
+    <h3>
+    読書実績
+    </h3>
+
+    <div style="
+    background:#f5f5f5;
+    border-radius:12px;
+    padding:12px;
+    margin-bottom:15px;
+    line-height:1.8;
+    ">
+
+    読書冊数　　　　${data.readCount}冊<br>
+    評価入力冊数　　${data.ratingCount}冊<br>
+    感想入力冊数　　${data.commentCount}冊<br>
+    ３冊以上読んだ作家　${data.authorCount}人
+
+    </div>
+
+    <h3>
+    🏅 実績一覧
+    </h3>
+
+    <div
+    style="
+    background:#f5f5f5;
+    border-radius:12px;
+    padding:12px;
+    margin-bottom:15px;
+    ">
+
+    ${
+        notAchieved.length === 0
+        ? "すべての実績を達成しました！"
+        :
+        notAchieved.map(a=>`
+        □ ${a.name}
+        `).join("<br>")
+    }
+
+    </div>
+
+    <button
+    class="back-button"
+    onclick="toggleCompletedAchievements()"
+    >
+    達成済みを見る
+    </button>
+
+    <div
+    id="completed-achievements"
+    style="
+    display:none;
+    background:#f5f5f5;
+    border-radius:12px;
+    padding:12px;
+    margin-top:10px;
+    "
+    >
+
+    ${
+        achieved.map(a=>`
+        ☑ ${a.name}
+        `).join("<br>")
+    }
+
+    </div>
+
+    </div>
+    `;
+
+}
+
+/* -----------------------------------
+   達成済み実績の開閉
+----------------------------------- */
+
+function toggleCompletedAchievements(){
+
+    const area =
+        document.getElementById(
+            "completed-achievements"
+        );
+
+    if(!area){
+        return;
+    }
+
+    if(
+        area.style.display === "none"
+    ){
+
+        area.style.display =
+            "block";
+
+    }else{
+
+        area.style.display =
+            "none";
+
+    }
+
+}
 /* -----------------------------------
    予約状態切替
 ----------------------------------- */

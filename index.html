@@ -305,7 +305,7 @@ href="${lib.url}"
 style="
 display:block;
 text-align:center;
-padding:4px;
+padding:7px 4px;/*図書館一覧の　大垣　などのボタンの高さ*/
 margin-bottom:8px;
 text-decoration:none;
 color:#333;
@@ -332,7 +332,7 @@ onclick="toggleLibraryArea()"
 style="
 width:100%;
 margin-top:8px;/*登録の上の余白*/
-padding:10px;
+padding:7px;
 background:#f0f0f0;
 border:none;
 border-radius:12px;
@@ -397,7 +397,17 @@ statsArea.innerHTML =
     "読みたい：" + wishlist + "冊" +
     "<br><span style='font-size:12px;'>（うち予約済：" + reserved + "冊）</span><br>" +
     "読書中　：" + reading + "冊<br>" +
-    "読んだ　：" + read + "冊";
+    "読んだ　：" + read + "冊" +
+
+    "<hr style='margin:8px 0;border:none;border-top:1px solid #cccccc;'>" +
+
+    "<div style='color:#8B6D00;font-weight:bold;font-size:15px;'>" +
+    "🏆 読書家ランク" +
+    "</div>" +
+
+    "<div style='font-size:15px;font-weight:bold;margin-top:1px;'>" +
+    getReaderRankTitle() +
+    "</div>";
 
     }
 
@@ -754,6 +764,65 @@ function toggleLibraryArea(){
 
 }
 
+function getReaderRankTitle(){
+
+    const books =
+        JSON.parse(
+            localStorage.getItem("books")
+            || "[]"
+        );
+
+    const readCount =
+        books.filter(
+            b => b.status === "read"
+        ).length;
+
+    const ratingCount =
+        books.filter(
+            b => b.status === "read"
+            && Number(b.rating || 0) > 0
+        ).length;
+
+    const commentCount =
+        books.filter(
+            b => b.status === "read"
+            && (b.comment || "").trim().length >= 30
+        ).length;
+
+    let points = 0;
+
+    if(books.length >= 1){
+        points += 10;
+    }
+
+    points += readCount;
+    points += ratingCount;
+    points += commentCount * 2;
+
+    const level =
+        Math.floor(points / 50) + 1;
+
+    if(level <= 5){
+        return "新人読書家Lv" + level;
+    }
+    if(level <= 10){
+        return "読書家Lv" + (level - 5);
+    }
+    if(level <= 15){
+        return "上級読書家Lv" + (level - 10);
+    }
+    if(level <= 20){
+        return "読書マスターLv" + (level - 15);
+    }
+    if(level <= 25){
+        return "本の賢者Lv" + (level - 20);
+    }
+    if(level <= 30){
+        return "図書館の主Lv" + (level - 25);
+    }
+
+    return "伝説の読書家Lv" + (level - 30);
+}
 
 window.onload = function(){
     renderLibraries();
@@ -915,7 +984,7 @@ box-shadow:none;
 <div
 id="book-stats-card"
 style="
-line-height:2;
+line-height:1.4;/*読書ノート部分の行間*/
 text-align:center;
 font-size:15px;
 font-weight:bold;
@@ -930,11 +999,11 @@ style="
 display:block;
 width:100%;
 margin-top:10px;
-padding:10px;
+padding:5px;
 background:#f0f0f0;
 border-radius:12px;
 text-align:center;
-font-size:14px;
+font-size:15px;
 font-weight:bold;
 box-sizing:border-box;
 box-shadow:0 2px 6px rgba(0,0,0,0.10);

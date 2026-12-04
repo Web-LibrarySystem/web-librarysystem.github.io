@@ -394,82 +394,61 @@ const wishlist =
 
 
 statsArea.innerHTML =
+    "<div style='color:#8B6D00;font-weight:bold;font-size:17px;'>" +
+    "🏆 読書家ランク" +
+    "</div>" +
+    "<div style='font-size:15px;font-weight:bold;margin-top:1px;'>" +
+    getReaderRankTitle() +
+    "</div>" +
+    "<hr style='margin:8px 0;border:none;border-top:1px solid #cccccc;'>" +
     "読みたい：" + wishlist + "冊" +
     "<br><span style='font-size:12px;'>（うち予約済：" + reserved + "冊）</span><br>" +
     "読書中　：" + reading + "冊<br>" +
-    "読んだ　：" + read + "冊" +
-
-    "<hr style='margin:8px 0;border:none;border-top:1px solid #cccccc;'>" +
-
-    "<div style='color:#8B6D00;font-weight:bold;font-size:15px;'>" +
-    "🏆 読書家ランク" +
-    "</div>" +
-
-    "<div style='font-size:15px;font-weight:bold;margin-top:1px;'>" +
-    getReaderRankTitle() +
-    "</div>";
-
+    "読んだ　：" + read + "冊" ;
     }
-
 
     const monthData = {};
 
-
     for(let i=5;i>=0;i--){
 
-
         const d = new Date();
-
 
         d.setMonth(
             d.getMonth() - i
         );
 
-
         const month =
             d.toISOString().substring(0,7);
 
-
         monthData[month] = 0;
-
 
     }
 
-
     books.forEach(book => {
-
 
         if(
             book.status === "read" &&
             book.finishDate
         ){
 
-
             const month =
                 book.finishDate.substring(0,7);
 
-
             if(month in monthData){
-
 
                 monthData[month]++;
 
-
             }
-
 
         }
 
-
     });
-
 
     const max =
         Math.max(
             ...Object.values(monthData),
             1
         );
-
 
 let html =
 `
@@ -485,16 +464,11 @@ margin:0 auto;
 >
 `;
 
-
-
-
 Object.entries(monthData).forEach(
     ([month,count]) => {
 
-
     const height =
         Math.max((count / max) * 140,0); /* グラフの最高と最低 */
-
 
     html +=
 `
@@ -764,64 +738,200 @@ function toggleLibraryArea(){
 
 }
 
+
+
+function getAchievementData() {
+
+ const books =
+  JSON.parse(
+   localStorage.getItem("books")
+   || "[]"
+  );
+
+ const readBooks =
+  books.filter(
+   b => b.status === "read"
+  );
+
+ const readCount =
+  readBooks.length;
+
+ const ratingCount =
+  readBooks.filter(
+   b =>
+    Number(b.rating || 0) > 0
+  ).length;
+
+ const commentCount =
+  readBooks.filter(
+   b =>
+    (b.comment || "")
+     .trim()
+     .length >= 30
+  ).length;
+
+ const authorMap = {};
+
+ readBooks.forEach(book => {
+
+  const author =
+   (book.author || "")
+    .trim()
+    .replace(/\s+/g," ");
+
+  if (!author) return;
+
+  authorMap[author] =
+   (authorMap[author] || 0) + 1;
+
+ });
+
+ const authorCount =
+  Object.values(authorMap)
+   .filter(count => count >= 3)
+   .length;
+
+ const achievementCount =
+  Math.floor(readCount / 10)
+  +
+  Math.floor(ratingCount / 10)
+  +
+  Math.floor(commentCount / 3)
+  +
+  Math.floor(authorCount / 3);
+
+ let totalPoints = 0;
+
+ if (books.length >= 1) {
+  totalPoints += 10;
+ }
+
+ totalPoints += readCount * 2;
+ totalPoints += ratingCount;
+ totalPoints += commentCount * 2;
+ totalPoints += achievementCount * 10;
+
+ return {
+
+  books,
+
+  readCount,
+
+  ratingCount,
+
+  commentCount,
+
+  authorCount,
+
+  achievementCount,
+
+  totalPoints
+
+ };
+
+}
+
+function getReaderRank() {
+
+ const data =
+  getAchievementData();
+
+ const points =
+  data.totalPoints;
+
+ const level =
+  Math.floor(
+   points / 50
+  ) + 1;
+
+ let title = "";
+
+ if (level <= 5) {
+
+  title =
+   "新人読書家Lv" +
+   level;
+
+ } else if (level <= 10) {
+
+  title =
+   "読書家Lv" +
+   (level - 5);
+
+ } else if (level <= 15) {
+
+  title =
+   "上級読書家Lv" +
+   (level - 10);
+
+ } else if (level <= 20) {
+
+  title =
+   "読書マスターLv" +
+   (level - 15);
+
+ } else if (level <= 25) {
+
+  title =
+   "本の賢者Lv" +
+   (level - 20);
+
+ } else if (level <= 30) {
+
+  title =
+   "図書館の主Lv" +
+   (level - 25);
+
+ } else if (level <= 35) {
+
+  title =
+   "知の探究者Lv" +
+   (level - 30);
+
+ } else if (level <= 40) {
+
+  title =
+   "物語の収集家Lv" +
+   (level - 35);
+
+ } else if (level <= 45) {
+
+  title =
+   "本の守護者Lv" +
+   (level - 40);
+
+ } else if (level <= 50) {
+
+  title =
+   "知識の継承者Lv" +
+   (level - 45);
+
+ } else if (level <= 55) {
+
+  title =
+   "大読書家Lv" +
+   (level - 50);
+
+ } else {
+
+  title =
+   "伝説の読書家Lv" +
+   (level - 55);
+
+ }
+
+ return {
+  level,
+  title,
+  points
+ };
+
+}
+
 function getReaderRankTitle(){
 
-    const books =
-        JSON.parse(
-            localStorage.getItem("books")
-            || "[]"
-        );
+ return getReaderRank().title;
 
-    const readCount =
-        books.filter(
-            b => b.status === "read"
-        ).length;
-
-    const ratingCount =
-        books.filter(
-            b => b.status === "read"
-            && Number(b.rating || 0) > 0
-        ).length;
-
-    const commentCount =
-        books.filter(
-            b => b.status === "read"
-            && (b.comment || "").trim().length >= 30
-        ).length;
-
-    let points = 0;
-
-    if(books.length >= 1){
-        points += 10;
-    }
-
-    points += readCount;
-    points += ratingCount;
-    points += commentCount * 2;
-
-    const level =
-        Math.floor(points / 50) + 1;
-
-    if(level <= 5){
-        return "新人読書家Lv" + level;
-    }
-    if(level <= 10){
-        return "読書家Lv" + (level - 5);
-    }
-    if(level <= 15){
-        return "上級読書家Lv" + (level - 10);
-    }
-    if(level <= 20){
-        return "読書マスターLv" + (level - 15);
-    }
-    if(level <= 25){
-        return "本の賢者Lv" + (level - 20);
-    }
-    if(level <= 30){
-        return "図書館の主Lv" + (level - 25);
-    }
-
-    return "伝説の読書家Lv" + (level - 30);
 }
 
 window.onload = function(){

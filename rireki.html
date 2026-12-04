@@ -1693,36 +1693,6 @@ box-sizing:border-box;
 </div>
 
 <div
-style="
-line-height:1.5;/*登録状況の行間*/
-text-align:center;
-font-size:15px;
-font-weight:bold;
-"
->
-読みたい：${wishlistCount}冊<br>
-<span style="
-font-size:12px;
-font-weight:normal;
-color:#000;
-">
-<b>（うち予約済：${reservedCount}冊）</b>
-</span>
-<br>
-
-読書中　：${readingCount}冊<br>
-読んだ　：${readCount}冊
-
-</div>
-
-<hr style="
-width:100%;
-margin:10px 0;
-border:none;
-border-top:1px solid #cccccc;
-">
-
-<div
 id="reader-rank-area"
 style="
 width:100%;
@@ -1736,7 +1706,7 @@ showAchievements();
 >
 
 <div style="
-font-size:15px;
+font-size:17px;
 font-weight:bold;
 color:#8B6D00;
 ">
@@ -1802,6 +1772,35 @@ ${getMedal(
 
 <div style="flex:1;"></div>
 
+<hr style="
+width:100%;
+margin:10px 0;
+border:none;
+border-top:1px solid #cccccc;
+">
+
+<div
+style="
+line-height:1.5;/*登録状況の行間*/
+text-align:center;
+font-size:15px;
+font-weight:bold;
+"
+>
+読みたい：${wishlistCount}冊<br>
+<span style="
+font-size:12px;
+font-weight:normal;
+color:#000;
+">
+<b>（うち予約済：${reservedCount}冊）</b>
+</span>
+<br>
+
+読書中　：${readingCount}冊<br>
+読んだ　：${readCount}冊
+
+</div>
 
 `;
 noteCard.style.cursor = "pointer";
@@ -4641,9 +4640,10 @@ function normalizeSearchText(text){
 
 const POINTS = {
     firstRegister: 10,
-    readBook: 1,
+    readBook: 2,
     rating: 1,
-    comment: 2
+    comment: 2,
+    achievement: 10
 };
 
 function getAchievementData() {
@@ -4688,46 +4688,65 @@ function getAchievementData() {
 
     });
 
-    const authorCount =
-        Object.values(authorMap)
-        .filter(count => count >= 3)
-        .length;
+const authorCount =
+    Object.values(authorMap)
+    .filter(count => count >= 3)
+    .length;
 
-    let totalPoints = 0;
+/* 実績解除数 */
+const achievementCount =
+    Math.floor(readCount / 10)
+    +
+    Math.floor(ratingCount / 10)
+    +
+    Math.floor(commentCount / 3)
+    +
+    Math.floor(authorCount / 3);
 
-    if (books.length >= 1) {
-        totalPoints +=
-            POINTS.firstRegister;
-    }
+let totalPoints = 0;
 
+if (books.length >= 1) {
     totalPoints +=
-        readCount *
-        POINTS.readBook;
+        POINTS.firstRegister;
+}
 
-    totalPoints +=
-        ratingCount *
-        POINTS.rating;
+totalPoints +=
+    readCount *
+    POINTS.readBook;
 
-    totalPoints +=
-        commentCount *
-        POINTS.comment;
+totalPoints +=
+    ratingCount *
+    POINTS.rating;
 
-    return {
-        books,
-        readCount,
-        ratingCount,
-        commentCount,
-        authorCount,
-        totalPoints
-    };
+totalPoints +=
+    commentCount *
+    POINTS.comment;
+
+totalPoints +=
+    achievementCount *
+    POINTS.achievement;
+
+return {
+    books,
+    readCount,
+    ratingCount,
+    commentCount,
+    authorCount,
+    achievementCount,
+    totalPoints
+};
 }
 
 function getMedal(count, step){
+
     const clearCount =
         Math.floor(count / step);
 
-    if(clearCount >= 21) return "👑";
-    if(clearCount >= 16) return "💎";
+    if(clearCount >= 36) return "👑";
+    if(clearCount >= 31) return "🌈";
+    if(clearCount >= 26) return "⭐";
+    if(clearCount >= 21) return "💎";
+    if(clearCount >= 16) return "🏆";
     if(clearCount >= 11) return "🥇";
     if(clearCount >= 6)  return "🥈";
     if(clearCount >= 1)  return "🥉";
@@ -4797,51 +4816,81 @@ function getReaderRank() {
             points / 50
         ) + 1;
 
-    let title = "";
+let title = "";
 
-    if (level <= 5) {
+if (level <= 5) {
 
-        title =
-            "新人読書家Lv" + level;
+    title =
+        "新人読書家Lv" +
+        level;
 
-    } else if (level <= 10) {
+} else if (level <= 10) {
 
-        title =
-            "読書家Lv" +
-            (level - 5);
+    title =
+        "読書家Lv" +
+        (level - 5);
 
-    } else if (level <= 15) {
+} else if (level <= 15) {
 
-        title =
-            "上級読書家Lv" +
-            (level - 10);
+    title =
+        "上級読書家Lv" +
+        (level - 10);
 
-    } else if (level <= 20) {
+} else if (level <= 20) {
 
-        title =
-            "読書マスターLv" +
-            (level - 15);
+    title =
+        "読書マスターLv" +
+        (level - 15);
 
-    } else if (level <= 25) {
+} else if (level <= 25) {
 
-        title =
-            "本の賢者Lv" +
-            (level - 20);
+    title =
+        "本の賢者Lv" +
+        (level - 20);
 
-    } else if (level <= 30) {
+} else if (level <= 30) {
 
-        title =
-            "図書館の主Lv" +
-            (level - 25);
+    title =
+        "図書館の主Lv" +
+        (level - 25);
 
-    } else {
+} else if (level <= 35) {
 
-        title =
-            "伝説の読書家Lv" +
-            (level - 30);
+    title =
+        "知の探究者Lv" +
+        (level - 30);
 
-    }
+} else if (level <= 40) {
 
+    title =
+        "物語の収集家Lv" +
+        (level - 35);
+
+} else if (level <= 45) {
+
+    title =
+        "本の守護者Lv" +
+        (level - 40);
+
+} else if (level <= 50) {
+
+    title =
+        "知識の継承者Lv" +
+        (level - 45);
+
+} else if (level <= 55) {
+
+    title =
+        "大読書家Lv" +
+        (level - 50);
+
+} else {
+
+    title =
+        "伝説の読書家Lv" +
+        (level - 55);
+
+}
     const nextLevelPoint =
         level * 50;
 
@@ -5978,12 +6027,11 @@ function showAchievements(){
             3
         );
 
-    const authorNext =
-        getNextTarget(
-            data.authorCount,
-            2
-        );
-
+const authorNext =
+    getNextTarget(
+        data.authorCount,
+        3
+    );
     const readMedal =
         getMedal(
             data.readCount,
@@ -6002,21 +6050,25 @@ function showAchievements(){
             3
         );
 
-    const authorMedal =
-        getMedal(
-            data.authorCount,
-            2
-        );
+const authorMedal =
+
+ getMedal(
+
+ data.authorCount,
+
+ 3
+
+ );
 
     let readList = "";
     for(let i=10;i<=readNext;i+=10){
         readList +=
-            (
-                data.readCount >= i
-            ? "☑ "
-            : "□ "
-            )
-            + i + "冊<br>";
+(
+ data.readCount >= i
+ ? '<div style="margin-bottom:4px;">☑ '
+ : '<div style="margin-bottom:4px;">□ '
+ )
+            + i + "冊</div>";
     }
 
     let ratingList = "";
@@ -6024,10 +6076,10 @@ function showAchievements(){
         ratingList +=
             (
                 data.ratingCount >= i
-            ? "☑ "
-            : "□ "
+? '<div style="margin-bottom:4px;">☑ '
+: '<div style="margin-bottom:4px;">□ '
             )
-            + i + "冊<br>";
+            + i + "冊</div>";
     }
 
     let commentList = "";
@@ -6035,98 +6087,153 @@ function showAchievements(){
         commentList +=
             (
                 data.commentCount >= i
-            ? "☑ "
-            : "□ "
+? '<div style="margin-bottom:4px;">☑ '
+: '<div style="margin-bottom:4px;">□ '
             )
-            + i + "冊<br>";
+            + i + "冊</div>";
     }
 
-    let authorList = "";
-    for(let i=2;i<=authorNext;i+=2){
-        authorList +=
-            (
-                data.authorCount >= i
-            ? "☑ "
-            : "□ "
-            )
-            + i + "人<br>";
-    }
+let authorList = "";
+if(authorNext < 3){
+
+ authorList =
+ "実績なし";
+
+}
+
+for(let i=3;i<=authorNext;i+=3){
+
+ authorList +=
+
+ (
+     data.authorCount >= i
+? '<div style="margin-bottom:4px;">☑ '
+: '<div style="margin-bottom:4px;">□ '
+ )
+
+ + i + "人</div>";
+
+
+}
 
     document.getElementById(
         "top-area"
     ).innerHTML = `
 
 <div style="
-background:#FFF8D6;
-padding:12px;
-border-radius:12px;
+background:#ffffff;
+border-radius:16px;
+overflow:hidden;
+box-shadow:0 2px 8px rgba(0,0,0,0.08);
 margin-bottom:15px;
 ">
 
 <div style="
-font-size:22px;
+background:#169BD5;
+color:white;
+padding:12px 15px;
+font-size:20px;
 font-weight:bold;
 ">
 🏆 読書家ランク
 </div>
 
 <div style="
+padding:15px;
+">
+
+<div style="
+margin-top:8px;
 font-size:20px;
 font-weight:bold;
-margin-top:8px;
 ">
-${rank.title}
-</div>
-
-<div style="
-font-size:22px;
-margin-top:4px;
+${rank.title}　
+<span style="
+font-size:20px;
+letter-spacing:3px;
+color:#666;
 ">
 ${readMedal}${ratingMedal}${commentMedal}${authorMedal}
+</span>
 </div>
 
 <div style="
-margin-top:8px;
+display:flex;
+justify-content:space-between;
+align-items:flex-start;
+margin-top:12px;
+gap:20px;
 ">
-現在ポイント：
-<b>${rank.points}pt</b>
+
+<div style="
+font-size:18px;
+font-weight:bold;
+line-height:1.8;
+white-space:nowrap;
+">
+現在ポイント　${rank.points}pt<br>
+次レベルまで　${Math.max(rank.remainPoint,0)}pt
 </div>
 
-<div>
-次レベルまで：
-<b>${Math.max(rank.remainPoint,0)}pt</b>
+<div style="
+font-size:12px;
+color:#666;
+line-height:1.8;
+text-align:left;
+">
+※読書冊数 + 2pt<br>
+※評価入力 + 1pt<br>
+※感想入力 + 2pt<br>
+※実績達成 +10pt
+</div>
+
 </div>
 
 ${createProgressBar(
     rank.points % 50,
     50
 )}
-
+</div>
 </div>
 
-
 <div style="
-background:#EAF5FF;
-padding:12px;
-border-radius:12px;
+background:#ffffff;
+border-radius:16px;
+overflow:hidden;
+box-shadow:0 2px 8px rgba(0,0,0,0.08);
 margin-bottom:15px;
 ">
 
-<h3>
-🎯 次の目標
-</h3>
-
 <div style="
+background:#4CAF50;
+color:white;
+padding:12px 15px;
+font-size:20px;
 font-weight:bold;
-margin-bottom:6px;
 ">
-${readMedal}
-📚 読書冊数
+🎯 次の目標
 </div>
 
-${data.readCount}
-/
-${readNext}冊
+<div style="
+padding:15px;
+">
+
+<div style="
+display:flex;
+justify-content:space-between;
+align-items:center;
+font-weight:bold;
+margin-bottom:4px;
+">
+<div>
+${readMedal} 📚 読書冊数
+</div>
+
+<div>
+${String(data.readCount).padStart(3,"\u00A0")}
+/${String(readNext).padStart(3,"\u00A0")}冊
+</div>
+</div>
 
 ${createProgressBar(
     data.readCount,
@@ -6134,16 +6241,21 @@ ${createProgressBar(
 )}
 
 <div style="
+display:flex;
+justify-content:space-between;
+align-items:center;
 font-weight:bold;
-margin-bottom:6px;
+margin-bottom:4px;
 ">
-${ratingMedal}
-⭐ 評価入力
+<div>
+${ratingMedal} ⭐ 評価入力冊数
 </div>
 
-${data.ratingCount}
-/
-${ratingNext}冊
+<div>
+${String(data.ratingCount).padStart(3,"\u00A0")}
+/${String(ratingNext).padStart(3,"\u00A0")}冊
+</div>
+</div>
 
 ${createProgressBar(
     data.ratingCount,
@@ -6151,16 +6263,21 @@ ${createProgressBar(
 )}
 
 <div style="
+display:flex;
+justify-content:space-between;
+align-items:center;
 font-weight:bold;
-margin-bottom:6px;
+margin-bottom:4px;
 ">
-${commentMedal}
-📝 感想入力
+<div>
+${commentMedal} 📝 感想入力冊数
 </div>
 
-${data.commentCount}
-/
-${commentNext}冊
+<div>
+${String(data.commentCount).padStart(3,"\u00A0")}
+/${String(commentNext).padStart(3,"\u00A0")}冊
+</div>
+</div>
 
 ${createProgressBar(
     data.commentCount,
@@ -6168,51 +6285,28 @@ ${createProgressBar(
 )}
 
 <div style="
+display:flex;
+justify-content:space-between;
+align-items:center;
 font-weight:bold;
-margin-bottom:6px;
+margin-bottom:4px;
 ">
-${authorMedal}
-✍ 作家コレクター
+<div>
+${authorMedal} ✍ ３冊以上の作家
 </div>
 
-${data.authorCount}
-/
-${authorNext}人
+<div>
+${String(data.authorCount).padStart(3,"\u00A0")}
+/${String(authorNext).padStart(3,"\u00A0")}人
+</div>
+</div>
 
 ${createProgressBar(
     data.authorCount,
     authorNext
 )}
-
 </div>
-
-<div style="
-background:#EEFAEE;
-padding:12px;
-border-radius:12px;
-margin-bottom:15px;
-line-height:1.8;
-">
-
-<h3>📊 読書実績</h3>
-
-読書冊数　　　
-${data.readCount}冊
-<br>
-
-評価入力冊数　
-${data.ratingCount}冊
-<br>
-
-感想入力冊数　
-${data.commentCount}冊
-<br>
-
-３冊以上読んだ作家　
-${data.authorCount}人
-
 </div>
-
 
 <div style="
 background:#FFFFFF;
@@ -6220,26 +6314,89 @@ padding:12px;
 border-radius:12px;
 ">
 
-<h3>🏅 実績一覧</h3>
+<button
+class="back-button"
+onclick="toggleCompletedAchievements()"
+style="width:100%;margin-bottom:12px;"
+>
+🏅 過去の実績を見る
+</button>
+
+<div
+id="completed-achievements"
+style="display:none;"
+>
+
+<div style="
+display:flex;
+gap:15px;
+align-items:flex-start;
+">
+
+<div style="
+flex:1;
+">
 
 <b>📚 読書冊数</b>
-<br>
+
+<br><br>
+
 ${readList}
-<br>
+
+</div>
+
+<div style="
+flex:1;
+">
 
 <b>⭐ 評価入力</b>
-<br>
+
+<br><br>
+
 ${ratingList}
-<br>
+
+</div>
+
+</div>
+
+<div style="
+height:15px;
+">
+</div>
+
+<div style="
+display:flex;
+gap:15px;
+align-items:flex-start;
+">
+
+<div style="
+flex:1;
+">
 
 <b>📝 感想入力</b>
-<br>
-${commentList}
-<br>
 
-<b>✍ 作家コレクター</b>
-<br>
+<br><br>
+
+${commentList}
+
+</div>
+
+<div style="
+flex:1;
+">
+
+<b>✍ ３冊以上の作家</b>
+
+<br><br>
+
 ${authorList}
+
+</div>
+
+</div>
+
+</div>
 
 </div>
 

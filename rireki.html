@@ -1770,11 +1770,9 @@ ${getMedal(
 
 </div>
 
-<div style="flex:1;"></div>
-
 <hr style="
 width:100%;
-margin:10px 0;
+margin:5px 0;
 border:none;
 border-top:1px solid #cccccc;
 ">
@@ -1796,13 +1794,13 @@ color:#000;
 <b>（うち予約済：${reservedCount}冊）</b>
 </span>
 <br>
-
 読書中　：${readingCount}冊<br>
 読んだ　：${readCount}冊
-
 </div>
 
+<div style="flex:1;"></div>
 `;
+
 noteCard.style.cursor = "pointer";
 
 noteCard.onclick = function () {
@@ -4907,6 +4905,8 @@ if (level <= 5) {
 
 function showStatistics() {
 
+    window.scrollTo(0, 0);
+
     currentScreen = "stats";
 
     document.getElementById(
@@ -5996,6 +5996,8 @@ x1="20"
 ----------------------------------- */
 
 function showAchievements(){
+
+    window.scrollTo(0, 0);
 
     currentScreen = "achievements";
 

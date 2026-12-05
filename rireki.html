@@ -6247,13 +6247,16 @@ font-weight:bold;
 margin-bottom:4px;
 ">
 <div>
-${readMedal} 📚 読書冊数
+${readMedal} 読書冊数
 </div>
 
-<div>
-${String(data.readCount).padStart(3,"\u00A0")}
-/${String(readNext).padStart(3,"\u00A0")}冊
+<div style="
+font-size:14px;
+">
+Lv${Math.floor(data.readCount / 10) + 1}
+　次まであと${readNext - data.readCount}冊
 </div>
+
 </div>
 
 ${createStepProgressBar(
@@ -6269,12 +6272,14 @@ font-weight:bold;
 margin-bottom:4px;
 ">
 <div>
-${ratingMedal} ⭐ 評価入力冊数
+${ratingMedal} 評価入力冊数
 </div>
 
-<div>
-${String(data.ratingCount).padStart(3,"\u00A0")}
-/${String(ratingNext).padStart(3,"\u00A0")}冊
+<div style="
+font-size:14px;
+">
+Lv${Math.floor(data.ratingCount / 10) + 1}
+　次まであと${ratingNext - data.ratingCount}冊
 </div>
 </div>
 
@@ -6291,12 +6296,14 @@ font-weight:bold;
 margin-bottom:4px;
 ">
 <div>
-${commentMedal} 📝 感想入力冊数
+${commentMedal} 感想入力冊数
 </div>
 
-<div>
-${String(data.commentCount).padStart(3,"\u00A0")}
-/${String(commentNext).padStart(3,"\u00A0")}冊
+<div style="
+font-size:14px;
+">
+Lv${Math.floor(data.commentCount / 3) + 1}
+　次まであと${commentNext - data.commentCount}冊
 </div>
 </div>
 
@@ -6314,12 +6321,14 @@ font-weight:bold;
 margin-bottom:4px;
 ">
 <div>
-${authorMedal} ✍ ３冊以上の作家
+${authorMedal} ３冊以上の作家
 </div>
 
-<div>
-${String(data.authorCount).padStart(3,"\u00A0")}
-/${String(authorNext).padStart(3,"\u00A0")}人
+<div style="
+font-size:14px;
+">
+Lv${Math.floor(data.authorCount / 3) + 1}
+　次まであと${authorNext - data.authorCount}人
 </div>
 </div>
 

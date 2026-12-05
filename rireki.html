@@ -1710,7 +1710,7 @@ font-size:17px;
 font-weight:bold;
 color:#8B6D00;
 ">
-🏆 読書家ランク
+読書家ランク
 </div>
 
 <div style="
@@ -4758,6 +4758,25 @@ function getNextTarget(current, step){
     ) * step;
 }
 
+function createStepProgressBar(
+    current,
+    step
+){
+    const currentStep =
+        Math.floor(current / step) * step;
+
+    const nextStep =
+        currentStep + step;
+
+    const progress =
+        current - currentStep;
+
+    return createProgressBar(
+        progress,
+        step
+    );
+}
+
 function createProgressBar(
     current,
     target
@@ -4825,67 +4844,67 @@ if (level <= 5) {
 } else if (level <= 10) {
 
     title =
-        "読書家Lv" +
+        "📕読書家Lv" +
         (level - 5);
 
 } else if (level <= 15) {
 
     title =
-        "上級読書家Lv" +
+        "📖上級読書家Lv" +
         (level - 10);
 
 } else if (level <= 20) {
 
     title =
-        "読書マスターLv" +
+        "📚読書マスターLv" +
         (level - 15);
 
 } else if (level <= 25) {
 
     title =
-        "本の賢者Lv" +
+        "🥉本の賢者Lv" +
         (level - 20);
 
 } else if (level <= 30) {
 
     title =
-        "図書館の主Lv" +
+        "🥈図書館の主Lv" +
         (level - 25);
 
 } else if (level <= 35) {
 
     title =
-        "知の探究者Lv" +
+        "🥇知の探究者Lv" +
         (level - 30);
 
 } else if (level <= 40) {
 
     title =
-        "物語の収集家Lv" +
+        "🏆物語の収集家Lv" +
         (level - 35);
 
 } else if (level <= 45) {
 
     title =
-        "本の守護者Lv" +
+        "💎本の守護者Lv" +
         (level - 40);
 
 } else if (level <= 50) {
 
     title =
-        "知識の継承者Lv" +
+        "⭐知識の継承者Lv" +
         (level - 45);
 
 } else if (level <= 55) {
 
     title =
-        "大読書家Lv" +
+        "🌈大読書家Lv" +
         (level - 50);
 
 } else {
 
     title =
-        "伝説の読書家Lv" +
+        "👑伝説の読書家Lv" +
         (level - 55);
 
 }
@@ -6137,7 +6156,7 @@ padding:12px 15px;
 font-size:20px;
 font-weight:bold;
 ">
-🏆 読書家ランク
+読書家ランク
 </div>
 
 <div style="
@@ -6237,9 +6256,9 @@ ${String(data.readCount).padStart(3,"\u00A0")}
 </div>
 </div>
 
-${createProgressBar(
+${createStepProgressBar(
     data.readCount,
-    readNext
+    10
 )}
 
 <div style="
@@ -6259,9 +6278,9 @@ ${String(data.ratingCount).padStart(3,"\u00A0")}
 </div>
 </div>
 
-${createProgressBar(
+${createStepProgressBar(
     data.ratingCount,
-    ratingNext
+    10
 )}
 
 <div style="
@@ -6281,10 +6300,11 @@ ${String(data.commentCount).padStart(3,"\u00A0")}
 </div>
 </div>
 
-${createProgressBar(
+${createStepProgressBar(
     data.commentCount,
-    commentNext
+    3
 )}
+
 
 <div style="
 display:flex;
@@ -6303,10 +6323,11 @@ ${String(data.authorCount).padStart(3,"\u00A0")}
 </div>
 </div>
 
-${createProgressBar(
+${createStepProgressBar(
     data.authorCount,
-    authorNext
+    3
 )}
+
 </div>
 </div>
 

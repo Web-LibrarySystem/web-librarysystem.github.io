@@ -2234,8 +2234,8 @@ if (keywords.length === 0) {
 
 /* 未評価検索 */
 if (
-    keyword === "未評価" ||
-    keyword === "みひょうか"
+    rawKeyword.trim() === "未評価" ||
+    rawKeyword.trim() === "みひょうか"
 ) {
 
     const results =
@@ -2297,8 +2297,8 @@ function refreshSearchResults() {
 
 /* 未評価検索 */
 if (
-    keyword === "未評価" ||
-    keyword === "みひょうか"
+    rawKeyword.trim() === "未評価" ||
+    rawKeyword.trim() === "みひょうか"
 ) {
 
     const results =

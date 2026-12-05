@@ -1853,16 +1853,17 @@ class="round-button">
 style="
 font-size:12px;
 color:#000;
-text-align:center;
-margin-top:4px;
+text-align:Left;
+margin-top:5px;
 ">
-※「未評価」と検索すると、評価未設定の本を表示できます
+※　半角・全角スペースでアンド検索ができます<br>
+※「未評価」と検索すると、未設定の本を表示できます
 </div>
 
 <div
 id="tabs"
 style="
-margin-top:15px;
+margin-top:5px;
 text-align:center;
 "
 >
@@ -2201,23 +2202,31 @@ function setDescription(html) {
 }
 
 function searchBooks() {
-const keyword =
-normalizeSearchText(
-    document.getElementById(
-        "search-keyword"
-    ).value
-);
+const rawKeyword =
+document.getElementById(
+    "search-keyword"
+).value;
 
-    if (!keyword) {
+const keywords =
+rawKeyword
+    .trim()
+    .split(/[\s　]+/)
+    .map(k =>
+        normalizeSearchText(k)
+    )
+    .filter(k => k);
 
-        alert(
-            "検索文字を入力してください"
-        );
+if (keywords.length === 0) {
+    alert(
+        "検索文字を入力してください"
+    );
+    return;
+}
 
-        return;
-    }
-
-    window.currentSearchKeyword = keyword;
+    window.currentSearchKeyword =
+        rawKeyword
+            .trim()
+            .toLowerCase();
     window.isSearchMode = true;
 
     const books =
@@ -2239,33 +2248,38 @@ if (
     return;
 }
 
-    const results =
-        books.filter(book => {
-        return (
-    normalizeSearchText(
-        book.title
-    ).includes(keyword)
-        ||
-    normalizeSearchText(
-        normalizeAuthorName(
-            book.author
+const results =
+books.filter(book => {
+
+    const target =
+        normalizeSearchText(
+            book.title
+        ) + " " +
+        normalizeSearchText(
+            normalizeAuthorName(
+                book.author
+            )
+        ) + " " +
+        normalizeSearchText(
+            book.yomi
+        ) + " " +
+        normalizeSearchText(
+            book.comment
+        ) + " " +
+        (
+            book.isbn || ""
         )
-    ).includes(keyword)
-        ||
-    normalizeSearchText(
-        book.yomi
-    ).includes(keyword)
-        ||
-    normalizeSearchText(
-        book.comment
-    ).includes(keyword)
-        ||
-        (book.isbn || "")
-            .normalize("NFKC")
-            .toLowerCase()
-            .includes(keyword)
+        .normalize("NFKC")
+        .toLowerCase();
+
+    return keywords.every(
+        keyword =>
+            target.includes(
+                keyword
+            )
     );
 });
+
     showSearchResults(results);
 }
 
@@ -2297,45 +2311,37 @@ if (
     return;
 }
 
-    const results =
-        books.filter(book => {
+const keywords =
+    keyword
+    .split(/[\s　]+/)
+    .filter(k => k);
 
-            return (
+const results =
+books.filter(book => {
 
-                normalizeSearchText(
-                    book.title
-                ).includes(keyword)
+    const target =
+        normalizeSearchText(book.title)
+        + " " +
+        normalizeSearchText(
+            normalizeAuthorName(
+                book.author
+            )
+        )
+        + " " +
+        normalizeSearchText(book.yomi)
+        + " " +
+        normalizeSearchText(book.comment)
+        + " " +
+        (
+            book.isbn || ""
+        )
+        .normalize("NFKC")
+        .toLowerCase();
 
-                ||
-
-                normalizeSearchText(
-                    normalizeAuthorName(
-                        book.author
-                    )
-                ).includes(keyword)
-
-                ||
-
-                normalizeSearchText(
-                    book.yomi
-                ).includes(keyword)
-
-                ||
-
-                normalizeSearchText(
-                    book.comment
-                ).includes(keyword)
-
-                ||
-
-                (book.isbn || "")
-                    .normalize("NFKC")
-                    .toLowerCase()
-                    .includes(keyword)
-
-            );
-
-        });
+    return keywords.every(
+        k => target.includes(k)
+    );
+});
 
     showSearchResults(results);
 
@@ -6160,7 +6166,7 @@ font-weight:bold;
 </div>
 
 <div style="
-padding:15px;
+padding:10px 10px 0px 10px;
 ">
 
 <div style="
@@ -6245,18 +6251,16 @@ justify-content:space-between;
 align-items:center;
 font-weight:bold;
 margin-bottom:4px;
+padding:10px 10px 0px 10px;
 ">
 <div>
-${readMedal} 読書冊数
+${readMedal} 📚 読書冊数
 </div>
 
-<div style="
-font-size:14px;
-">
-Lv${Math.floor(data.readCount / 10) + 1}
-　次まであと${readNext - data.readCount}冊
+<div>
+${String(data.readCount).padStart(3,"\u00A0")}
+/${String(readNext).padStart(3,"\u00A0")}冊
 </div>
-
 </div>
 
 ${createStepProgressBar(
@@ -6272,14 +6276,12 @@ font-weight:bold;
 margin-bottom:4px;
 ">
 <div>
-${ratingMedal} 評価入力冊数
+${ratingMedal} ⭐ 評価入力冊数
 </div>
 
-<div style="
-font-size:14px;
-">
-Lv${Math.floor(data.ratingCount / 10) + 1}
-　次まであと${ratingNext - data.ratingCount}冊
+<div>
+${String(data.ratingCount).padStart(3,"\u00A0")}
+/${String(ratingNext).padStart(3,"\u00A0")}冊
 </div>
 </div>
 
@@ -6296,14 +6298,12 @@ font-weight:bold;
 margin-bottom:4px;
 ">
 <div>
-${commentMedal} 感想入力冊数
+${commentMedal} 📝 感想入力冊数
 </div>
 
-<div style="
-font-size:14px;
-">
-Lv${Math.floor(data.commentCount / 3) + 1}
-　次まであと${commentNext - data.commentCount}冊
+<div>
+${String(data.commentCount).padStart(3,"\u00A0")}
+/${String(commentNext).padStart(3,"\u00A0")}冊
 </div>
 </div>
 
@@ -6321,14 +6321,12 @@ font-weight:bold;
 margin-bottom:4px;
 ">
 <div>
-${authorMedal} ３冊以上の作家
+${authorMedal} ✍ ３冊以上の作家
 </div>
 
-<div style="
-font-size:14px;
-">
-Lv${Math.floor(data.authorCount / 3) + 1}
-　次まであと${authorNext - data.authorCount}人
+<div>
+${String(data.authorCount).padStart(3,"\u00A0")}
+/${String(authorNext).padStart(3,"\u00A0")}人
 </div>
 </div>
 

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -22,15 +23,18 @@
 
 
 .library-button:active{
-
-
     transform:translateY(2px);
-
-
     box-shadow:
         0 1px 4px rgba(0,0,0,0.08);
+}
 
+.notice-list{
+    margin:0;
+    padding-left:20px;
+}
 
+.notice-list li{
+    margin:0;
 }
 
 
@@ -394,17 +398,42 @@ const wishlist =
 
 
 statsArea.innerHTML =
+
+    "<div " +
+    "onclick=\"openReadingNote('achievement')\" " +
+    "style='cursor:pointer;'>" +
+
     "<div style='color:#8B6D00;font-weight:bold;font-size:17px;'>" +
     "読書家ランク" +
     "</div>" +
+
     "<div style='font-size:15px;font-weight:bold;margin-top:1px;'>" +
     getReaderRankTitle() +
     "</div>" +
+
+    "</div>" +
+
     "<hr style='margin:7px 0;border:none;border-top:1px solid #cccccc;'>" +
+
+    "<div " +
+    "onclick=\"openReadingNote('wishlist')\" " +
+    "style='cursor:pointer;line-height:1.4;'>" +
+
     "読みたい：" + wishlist + "冊" +
-    "<br><span style='font-size:12px;'>（うち予約済：" + reserved + "冊）</span><br>" +
-    "読書中　：" + reading + "冊<br>" +
-    "読んだ　：" + read + "冊" ;
+    "<br>" +
+
+    "<span style='font-size:12px;'>" +
+    "（うち予約済：" + reserved + "冊）" +
+    "</span>" +
+
+    "<br>" +
+
+    "読書中　：" + reading + "冊" +
+    "<br>" +
+
+    "読んだ　：" + read + "冊" +
+
+    "</div>";
     }
 
     const monthData = {};
@@ -929,9 +958,11 @@ function getReaderRank() {
 }
 
 function getReaderRankTitle(){
-
  return getReaderRank().title;
+}
 
+function openReadingNote(mode){
+ location.href = "rireki.html?action=" + mode;
 }
 
 window.onload = function(){
@@ -1400,16 +1431,24 @@ cursor:pointer;
 
 <div style="text-align:center; line-height:2; width:90%; margin:0 auto;">
 
-  <a
-    href="javascript:void(0);"
-    onclick="
-      const area=document.getElementById('guide-area');
-      area.style.display=
-        area.style.display==='none' ? 'block' : 'none';
-    "
-  >
-    初めて利用される方へ
-  </a>
+<a
+  href="javascript:void(0);"
+  onclick="
+    const area = document.getElementById('guide-area');
+    const isOpen = area.style.display === 'block';
+
+    area.style.display = isOpen ? 'none' : 'block';
+
+    if(!isOpen){
+      this.scrollIntoView({
+        behavior:'smooth',
+        block:'start'
+      });
+    }
+  "
+>
+  初めて利用される方へ
+</a>
 
   <div
     id="guide-area"
@@ -1421,29 +1460,67 @@ cursor:pointer;
       line-height:1.8;
     "
   >
-    本アプリをご利用いただきありがとうございます。<br>
-    ホーム画面に追加すると、アプリのようにワンタップで開くことができ、便利にご利用いただけます。<br><br>
+本アプリをご利用いただきありがとうございます。<br>
+このアプリは、図書館をもっと便利に利用するための読書サポートアプリです。<br>
 
-    <strong>【iPhoneの場合】</strong><br>
-    ① この画面を開いたまま、画面下部の「…」を押します。<br>
-    ② 「共有」ボタンを押します。<br>
-    ③ 「表示を増やす」を押します。<br>
-    ④ 「ホーム画面に追加」を押します。<br>
-    ⑤ 右上の「追加」を押します。<br><br>
-
-    ※「表示を増やす」が見つからない場合は、メニューを下から上へスクロールしてください。<br><br>
-
-    <strong>【Androidの場合】</strong><br>
-    各端末ごとに設定方法が異なるため各端末の設定に従ってください。
-  </div>
+<h3 style="margin-bottom:5px;">１．このアプリで出来ること</h3>
+<strong>📖 読書ノート</strong>
+<ul class="notice-list">
+<li>読んだ本や読書中の本を記録できます
+<li>評価や感想を残せます
+<li>読みたい本の管理や予約記録もできます
+<li>月ごとの読書冊数など統計の確認もできます
+</ul>
 <br>
-  <a href="mennseki.html">
-    免責事項
-  </a>
-
-</div>
+<strong>🏆 読書家ランク</strong>
+<ul class="notice-list">
+<li>読書冊数や利用状況に応じてランクアップします
+<li>実績や称号を獲得できます
+<li>読書を楽しく続ける励みになります
+</ul>
 <br>
+<strong>🗺️ 館内マップ</strong>
+<ul class="notice-list">
+<li>読みたいジャンルの本棚の場所を探せます
+<li>詳細な検索は館内検索端末をご利用ください
+</ul>
+<br>
+<strong>📚 図書館情報</strong>
+<ul class="notice-list">
+<li>マイページへのログインが簡単にできます
+<li>開館カレンダーを確認できます
+<li>各図書館の情報を手軽に閲覧できます
+</ul>
+<br>
+<h3 style="margin-bottom:5px;">２．ホーム画面への追加方法</h3>
+ホーム画面に追加すると、アプリのようにワンタップで開くことができ、便利にご利用いただけます。<br><br>
+<strong>【iPhoneの場合】</strong>
+<ul class="notice-list">
+<li>この画面を開いたまま、画面下部の「…」を押します。
+<li>「共有」ボタンを押します。
+<li>「表示を増やす」を押します。
+<li>「ホーム画面に追加」を押します。
+<li>右上の「追加」を押します。
+</ul>
+※「表示を増やす」が見つからない場合は、メニューを下から上へスクロールしてください。<br><br>
 
+<strong>【Androidの場合】</strong>
+<ul class="notice-list">
+<li>ブラウザのメニューから「ホーム画面に追加」を選択してください。
+<li>機種やブラウザによって表示が異なる場合があります。
+</ul>
+<br>
+<h3 style="margin-bottom:5px;">３．データの保存について</h3>
+<ul class="notice-list">
+<li>全てのデータは、お使いの端末内に保存されます。
+<li>個人情報の登録は不要です。
+<li>氏名、住所、メールアドレスなどの個人情報は収集していません。
+<li>端末のデータ削除やブラウザ設定の変更を行うと、保存したデータが消える場合があります。
+<li>定期的なバックアップの作成（記録の保存）をお願いします。
+<li>別の端末へ自動でデータが共有されることはありません。
+</ul>
+
+<br>
 
 </body>
 

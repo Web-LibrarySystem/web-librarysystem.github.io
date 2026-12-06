@@ -2,8 +2,10 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport"
+  content="width=device-width, initial-scale=1">
+
   <title>読書ノート</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -2251,26 +2253,21 @@ if (
 const results =
 books.filter(book => {
 
-    const target =
-        normalizeSearchText(
-            book.title
-        ) + " " +
-        normalizeSearchText(
-            normalizeAuthorName(
-                book.author
-            )
-        ) + " " +
-        normalizeSearchText(
-            book.yomi
-        ) + " " +
-        normalizeSearchText(
-            book.comment
-        ) + " " +
-        (
-            book.isbn || ""
+const target =
+    normalizeSearchText(
+        book.title
+    ) + " " +
+    normalizeSearchText(
+        normalizeAuthorName(
+            book.author
         )
-        .normalize("NFKC")
-        .toLowerCase();
+    ) + " " +
+    normalizeSearchText(
+        book.yomi
+    ) + " " +
+    normalizeSearchText(
+        book.comment
+    );
 
     return keywords.every(
         keyword =>
@@ -2319,24 +2316,18 @@ const keywords =
 const results =
 books.filter(book => {
 
-    const target =
-        normalizeSearchText(book.title)
-        + " " +
-        normalizeSearchText(
-            normalizeAuthorName(
-                book.author
-            )
+const target =
+    normalizeSearchText(book.title)
+    + " " +
+    normalizeSearchText(
+        normalizeAuthorName(
+            book.author
         )
-        + " " +
-        normalizeSearchText(book.yomi)
-        + " " +
-        normalizeSearchText(book.comment)
-        + " " +
-        (
-            book.isbn || ""
-        )
-        .normalize("NFKC")
-        .toLowerCase();
+    )
+    + " " +
+    normalizeSearchText(book.yomi)
+    + " " +
+    normalizeSearchText(book.comment);
 
     return keywords.every(
         k => target.includes(k)
@@ -2404,11 +2395,24 @@ function showBookGroup(group){
 }
 
 function showSearchResults(results) {
+
     currentScreen = "search";
+
     const top =
         document.getElementById(
             "top-area"
         );
+
+    const originalCount =
+        results.length;
+
+    const tooMany =
+        originalCount > 50;
+
+    if(tooMany){
+        results =
+            results.slice(0,50);
+    }
 
     if (results.length === 0) {
 
@@ -2428,9 +2432,23 @@ function showSearchResults(results) {
         return;
     }
 
-    let html =
-        `<h3>検索結果（${results.length}件）</h3>`;
+let html =
+    `<h3>検索結果（${originalCount}件）</h3>`;
 
+if(tooMany){
+    html += `
+    <div style="
+        color:#D32F2F;
+        font-weight:bold;
+        margin-bottom:12px;
+        line-height:1.6;
+    ">
+    検索結果が多いため、<br>
+    先頭50件のみ表示しています。<br>
+    検索条件を追加すると絞り込めます。
+    </div>
+    `;
+}
     results.forEach(book => {
 
     let statusName;
@@ -6092,7 +6110,7 @@ const authorMedal =
         readList +=
 (
  data.readCount >= i
- ? '<div style="margin-bottom:4px;">☑ '
+ ? '<div style="margin-bottom:4px;">✅ '
  : '<div style="margin-bottom:4px;">□ '
  )
             + i + "冊</div>";
@@ -6103,7 +6121,7 @@ const authorMedal =
         ratingList +=
             (
                 data.ratingCount >= i
-? '<div style="margin-bottom:4px;">☑ '
+? '<div style="margin-bottom:4px;">✅ '
 : '<div style="margin-bottom:4px;">□ '
             )
             + i + "冊</div>";
@@ -6114,7 +6132,7 @@ const authorMedal =
         commentList +=
             (
                 data.commentCount >= i
-? '<div style="margin-bottom:4px;">☑ '
+? '<div style="margin-bottom:4px;">✅ '
 : '<div style="margin-bottom:4px;">□ '
             )
             + i + "冊</div>";
@@ -6134,7 +6152,7 @@ for(let i=3;i<=authorNext;i+=3){
 
  (
      data.authorCount >= i
-? '<div style="margin-bottom:4px;">☑ '
+? '<div style="margin-bottom:4px;">✅ '
 : '<div style="margin-bottom:4px;">□ '
  )
 
@@ -6196,6 +6214,7 @@ gap:20px;
 font-size:18px;
 font-weight:bold;
 line-height:1.8;
+text-align:left;
 white-space:nowrap;
 ">
 現在ポイント　${rank.points}pt<br>
@@ -6251,14 +6270,14 @@ justify-content:space-between;
 align-items:center;
 font-weight:bold;
 margin-bottom:4px;
-padding:10px 10px 0px 10px;
+padding:0px 0px 0px 0px;
 ">
 <div>
 ${readMedal} 読書冊数
 </div>
 
 <div style="
-font-size:14px;
+font-size:13px;
 ">
 Lv${Math.floor(data.readCount / 10) + 1}
 　次まであと${readNext - data.readCount}冊
@@ -6282,7 +6301,7 @@ ${ratingMedal} 評価入力冊数
 </div>
 
 <div style="
-font-size:14px;
+font-size:13px;
 ">
 Lv${Math.floor(data.ratingCount / 10) + 1}
 　次まであと${ratingNext - data.ratingCount}冊
@@ -6302,11 +6321,11 @@ font-weight:bold;
 margin-bottom:4px;
 ">
 <div>
-${commentMedal} 感想入力冊数
+${commentMedal} 感想30字以上入力
 </div>
 
 <div style="
-font-size:14px;
+font-size:13px;
 ">
 Lv${Math.floor(data.commentCount / 3) + 1}
 　次まであと${commentNext - data.commentCount}冊
@@ -6331,7 +6350,7 @@ ${authorMedal} ３冊以上の作家
 </div>
 
 <div style="
-font-size:14px;
+font-size:13px;
 ">
 Lv${Math.floor(data.authorCount / 3) + 1}
 　次まであと${authorNext - data.authorCount}人
@@ -6344,6 +6363,7 @@ ${createStepProgressBar(
 )}
 
 </div>
+
 </div>
 
 <div style="
@@ -6532,6 +6552,21 @@ document.getElementById(
 document.getElementById(
     "list-title"
 ).textContent = "";
+
+const params =
+    new URLSearchParams(
+        location.search
+    );
+
+const action =
+    params.get("action");
+
+if(action === "achievement"){
+    showAchievements();
+}
+else if(action === "wishlist"){
+    showBookGroup("読みたい本");
+}
 
 </script>
 

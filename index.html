@@ -599,20 +599,22 @@ function renderFavoriteSlideshow(){
     if(slides.length === 0){
 
         area.innerHTML = `
-        <div
-            onclick="toggleLibraryArea()"
-            style="
-                height:140px;
-                display:flex;
-                align-items:center;
-                justify-content:center;
-                font-weight:bold;
-                color:#666;
-                cursor:pointer;
-            "
-        >
-            お気に入りの図書館を登録してください
-        </div>
+<div
+    onclick="toggleLibraryArea()"
+    style="
+        height:140px;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        text-align:center;
+        font-weight:bold;
+        color:#666;
+        cursor:pointer;
+    "
+>
+    <div>お気に入りの図書館を登録してください<br>
+        なお、初めて利用される方は、下部の「初めて利用される方へ」をお読みください。スマホのホーム画面への追加方法などを記載しております。
+　　</div>
         `;
 
         return;

@@ -4239,12 +4239,35 @@ function isValidISBN13(isbn) {
 /* -----------------------------------
    カメラ読み取り（ISBN）
 ----------------------------------- */
-function showCamera() {
+async function showCamera() {
+
     currentScreen = "camera";
     duplicateAlertShown = false;
     cameraStopped = false;
     isProcessing = false;
     lastCode = "";
+
+    try {
+
+        const stream =
+            await navigator.mediaDevices.getUserMedia({
+                video: true
+            });
+
+        stream.getTracks().forEach(track => {
+            track.stop();
+        });
+
+    } catch (e) {
+
+        alert(
+            "カメラの利用が許可されていません。\n\n" +
+            (e.name || "") + "\n" +
+            (e.message || "")
+        );
+
+        return;
+    }
 
 document.getElementById(
     "month-chart-area"
@@ -4317,12 +4340,13 @@ Quagga.init({
         target: document.querySelector("#camera"),
 
         constraints: {
-            facingMode: "environment"
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            facingMode: { ideal: "environment" }
         }
     },
 
-    numOfWorkers:
-        navigator.hardwareConcurrency || 4,
+    numOfWorkers: 2,
 
     frequency: 10,
 
@@ -4333,12 +4357,13 @@ Quagga.init({
 }, function(err) {
 
 if (err) {
-    console.error(err);
+
+    console.error("Quagga Error:", err);
 
     alert(
-      "カメラ起動エラー\n\n" +
-      err.name + "\n" +
-      err.message
+        "カメラ起動エラー\n\n" +
+        "エラー名：" + (err.name || "不明") + "\n" +
+        "内容：" + (err.message || "不明")
     );
 
     return;

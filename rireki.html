@@ -340,6 +340,7 @@ box-shadow:
 <script>
 let currentSort = "yomiAsc";
 let currentGroup = "読んだ本";
+let openedBookGroup = null;
 let wishlistFilter = "all";
 
 /* 統計期間 */
@@ -1439,6 +1440,9 @@ return null;
 ----------------------------------- */
 function drawTopButtons() {
 
+    // 一覧の開閉状態を初期化
+    openedBookGroup = null;
+
     currentScreen = "main";
 
     document.getElementById(
@@ -1497,8 +1501,8 @@ document.createElement("div");
 menuBox.style =
 "width:100%;" +
 "margin:15px auto;" +
-"background:#DDF0DD;" +
-"border:1px solid #cfe3cf;" +
+"background:#FFF0DB;" +
+"border:1px solid #F2C8A6;" +
 "border-radius:12px;" +
 "overflow:hidden;";
 
@@ -1506,7 +1510,7 @@ const menuTitle =
 document.createElement("div");
 
 menuTitle.style =
-"background:#559966;" +
+"background:#C65D16;" +
 "color:white;" +
 "text-align:center;" +
 "font-size:22px;" +
@@ -1675,12 +1679,13 @@ noteCard.style =
 "flex-direction:column;" +
 "align-items:center;" +
 "width:40%;" +
-"align-self:stretch;";
+"align-self:stretch;" +
+"background:#FFFFFF;";
 
 noteCard.innerHTML = `
 <div
 style="
-background:#559966;
+background:#C65D16;
 color:white;
 text-align:center;
 font-size:22px;
@@ -2354,6 +2359,14 @@ function showSearchForm() {
 ------------------------- */
 function showBookGroup(group){
 
+    // 同じタブを再度押したら一覧を閉じ、画面の先頭に戻る
+    if(openedBookGroup === group){
+        drawTopButtons();
+        window.scrollTo({top:0, behavior:"smooth"});
+        return;
+    }
+    openedBookGroup = group;
+
     BooksManager.renderBookList(
         currentSort,
         group
@@ -2718,6 +2731,7 @@ function refreshMainView(group){
     drawTopButtons();
 
     if(group){
+        openedBookGroup = group;
 
         BooksManager.renderBookList(
             currentSort,
@@ -2769,6 +2783,7 @@ function refreshAfterRegister(
 ){
 
     drawTopButtons();
+    openedBookGroup = group;
 
     BooksManager.renderBookList(
         currentSort,

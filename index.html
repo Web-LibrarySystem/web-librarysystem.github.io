@@ -400,7 +400,7 @@ const wishlist =
 statsArea.innerHTML =
 
     "<div " +
-    "onclick=\"openReadingNote('achievement')\" " +
+    "onclick=\"openReadingNote()\" " +
     "style='cursor:pointer;'>" +
 
     "<div style='color:#8B6D00;font-weight:bold;font-size:17px;'>" +
@@ -416,7 +416,7 @@ statsArea.innerHTML =
     "<hr style='margin:7px 0;border:none;border-top:1px solid #cccccc;'>" +
 
     "<div " +
-    "onclick=\"openReadingNote('wishlist')\" " +
+    "onclick=\"openReadingNote()\" " +
     "style='cursor:pointer;line-height:1.4;'>" +
 
     "読みたい：" + wishlist + "冊" +
@@ -1011,8 +1011,8 @@ function getReaderRankTitle(){
  return getReaderRank().title;
 }
 
-function openReadingNote(mode){
- location.href = "rireki.html?action=" + mode;
+function openReadingNote(){
+ location.href = "rireki.html";
 }
 
 window.onload = function(){

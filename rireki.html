@@ -2294,8 +2294,8 @@ function refreshSearchResults() {
 
 /* 未評価検索 */
 if (
-    rawKeyword.trim() === "未評価" ||
-    rawKeyword.trim() === "みひょうか"
+    keyword.trim() === "未評価" ||
+    keyword.trim() === "みひょうか"
 ) {
 
     const results =
@@ -4239,35 +4239,12 @@ function isValidISBN13(isbn) {
 /* -----------------------------------
    カメラ読み取り（ISBN）
 ----------------------------------- */
-async function showCamera() {
-
+function showCamera() {
     currentScreen = "camera";
     duplicateAlertShown = false;
     cameraStopped = false;
     isProcessing = false;
     lastCode = "";
-
-    try {
-
-        const stream =
-            await navigator.mediaDevices.getUserMedia({
-                video: true
-            });
-
-        stream.getTracks().forEach(track => {
-            track.stop();
-        });
-
-    } catch (e) {
-
-        alert(
-            "カメラの利用が許可されていません。\n\n" +
-            (e.name || "") + "\n" +
-            (e.message || "")
-        );
-
-        return;
-    }
 
 document.getElementById(
     "month-chart-area"
@@ -4327,43 +4304,97 @@ camDiv.style =
 
     top.appendChild(stopBtn);
 
+    /* Android向けカメラ案内 */
+    const cameraHelp =
+        document.createElement("details");
+
+    cameraHelp.style =
+        "width:100%;" +
+        "max-width:360px;" +
+        "margin:15px auto;" +
+        "padding:12px;" +
+        "box-sizing:border-box;" +
+        "background:#FFFFFF;" +
+        "border:1px solid #cfe3cf;" +
+        "border-radius:12px;" +
+        "text-align:left;";
+
+    cameraHelp.innerHTML = `
+        <summary style="
+            font-size:15px;
+            font-weight:bold;
+            color:#005588;
+            cursor:pointer;
+        ">
+            Androidでカメラが起動しない場合
+        </summary>
+
+        <div style="
+            font-size:14px;
+            line-height:1.8;
+            margin-top:10px;
+        ">
+            カメラの映像が表示されない場合は、
+            次の設定をご確認ください。
+
+            <ol style="
+                padding-left:22px;
+            ">
+
+                <li>
+                    アドレスバー左側のアイコンを押します。
+                </li>
+                <li>
+                    「権限」または「サイトの設定」を開きます。
+                </li>
+                <li>
+                    「カメラ」が「許可」になっているか確認します。
+                </li>
+                <li>
+                    許可されていない場合は許可に変更し、
+                    ページを再読み込みしてからお試しください。
+                </li>
+            </ol>
+
+            ※端末やChromeのバージョンによって、
+            操作方法が異なる場合があります。
+            <br>
+            ※解決しない場合は、手動登録をご利用ください。
+        </div>
+    `;
+
+    top.appendChild(cameraHelp);
+
     let lastScanTime = 0;
 
     /* ISBN一致回数管理 */
     let detectedCounts = {};
 
 Quagga.init({
-
     inputStream: {
         name: "Live",
         type: "LiveStream",
         target: document.querySelector("#camera"),
-
         constraints: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            facingMode: { ideal: "environment" }
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            facingMode: "environment"
         }
     },
-
     numOfWorkers: 2,
-
     frequency: 10,
-
     decoder: {
         readers: ["ean_reader"]
     }
-
 }, function(err) {
 
 if (err) {
-
-    console.error("Quagga Error:", err);
+    console.error(err);
 
     alert(
-        "カメラ起動エラー\n\n" +
-        "エラー名：" + (err.name || "不明") + "\n" +
-        "内容：" + (err.message || "不明")
+      "カメラ起動エラー\n\n" +
+      err.name + "\n" +
+      err.message
     );
 
     return;

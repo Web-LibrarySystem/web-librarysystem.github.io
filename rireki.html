@@ -1439,8 +1439,6 @@ return null;
    初期ボタン描画
 ----------------------------------- */
 function drawTopButtons() {
-
-    // 一覧の開閉状態を初期化
     openedBookGroup = null;
 
     currentScreen = "main";
@@ -2299,8 +2297,8 @@ function refreshSearchResults() {
 
 /* 未評価検索 */
 if (
-    keyword.trim() === "未評価" ||
-    keyword.trim() === "みひょうか"
+    rawKeyword.trim() === "未評価" ||
+    rawKeyword.trim() === "みひょうか"
 ) {
 
     const results =
@@ -2358,15 +2356,12 @@ function showSearchForm() {
    読書記録タブ表示
 ------------------------- */
 function showBookGroup(group){
-
-    // 同じタブを再度押したら一覧を閉じ、画面の先頭に戻る
     if(openedBookGroup === group){
         drawTopButtons();
         window.scrollTo({top:0, behavior:"smooth"});
         return;
     }
     openedBookGroup = group;
-
     BooksManager.renderBookList(
         currentSort,
         group
@@ -2923,7 +2918,7 @@ value="reserved">
 type="radio"
 name="book-status"
 value="reading">
-読書中　
+読書中
 </label>
 
 <label style="margin-left:40px;">
@@ -4319,65 +4314,55 @@ camDiv.style =
 
     top.appendChild(stopBtn);
 
-    /* Android向けカメラ案内 */
-    const cameraHelp =
-        document.createElement("details");
+    // ライブ映像が使用できない端末向けの写真読み取り
+    const photoBtn = document.createElement("button");
+    photoBtn.type = "button";
+    photoBtn.className = "round-button";
+    photoBtn.textContent = "📷 写真から読み取り";
+    photoBtn.style = "display:block;margin:10px auto 0;min-height:44px;";
+    photoBtn.onclick = function(){
+        document.getElementById("isbn-photo-input").click();
+    };
+    top.appendChild(photoBtn);
 
-    cameraHelp.style =
-        "width:100%;" +
-        "max-width:360px;" +
-        "margin:15px auto;" +
-        "padding:12px;" +
-        "box-sizing:border-box;" +
-        "background:#FFFFFF;" +
-        "border:1px solid #cfe3cf;" +
-        "border-radius:12px;" +
-        "text-align:left;";
+    const photoInput = document.createElement("input");
+    photoInput.id = "isbn-photo-input";
+    photoInput.type = "file";
+    photoInput.accept = "image/*";
+    photoInput.setAttribute("capture", "environment");
+    photoInput.style.display = "none";
+    photoInput.addEventListener("change", function(e){
+        const file = e.target.files && e.target.files[0];
+        if(file) readIsbnFromPhoto(file);
+        e.target.value = "";
+    });
+    top.appendChild(photoInput);
 
+    // カメラが起動しない場合の操作説明
+    const cameraHelp = document.createElement("details");
+    cameraHelp.style = "width:100%;max-width:360px;margin:15px auto;padding:12px;box-sizing:border-box;background:#FFFFFF;border:1px solid #cfe3cf;border-radius:12px;text-align:left;";
     cameraHelp.innerHTML = `
-        <summary style="
-            font-size:15px;
-            font-weight:bold;
-            color:#005588;
-            cursor:pointer;
-        ">
-            Androidでカメラが起動しない場合
-        </summary>
-
-        <div style="
-            font-size:14px;
-            line-height:1.8;
-            margin-top:10px;
-        ">
-            カメラの映像が表示されない場合は、
-            次の設定をご確認ください。
-
-            <ol style="
-                padding-left:22px;
-            ">
-
-                <li>
-                    アドレスバー左側のアイコンを押します。
-                </li>
-                <li>
-                    「権限」または「サイトの設定」を開きます。
-                </li>
-                <li>
-                    「カメラ」が「許可」になっているか確認します。
-                </li>
-                <li>
-                    許可されていない場合は許可に変更し、
-                    ページを再読み込みしてからお試しください。
-                </li>
-            </ol>
-
-            ※端末やChromeのバージョンによって、
-            操作方法が異なる場合があります。
-            <br>
-            ※解決しない場合は、手動登録をご利用ください。
-        </div>
-    `;
-
+      <summary style="font-size:15px;font-weight:bold;color:#005588;cursor:pointer;">
+      カメラが起動しない場合はこちら</summary>
+      <div style="font-size:14px;line-height:1.8;margin-top:10px;">
+      カメラの映像が表示されない場合、次の設定をご確認ください。
+      <ol style="padding-left:22px;">
+      <li>Chromeのアドレスバー左側のアイコンを押します。</li>
+      <li>「権限」または「サイトの設定」を開きます。</li>
+      <li>「カメラ」が「許可」になっているか確認します。</li>
+      <li>許可されていない場合は許可に変更し、ページを再読み込みしてからお試しください。</li>
+      </ol>
+      ※端末やChromeのバージョンによって操作方法は異なります。<br>
+      <b>【写真から読み取る方法】</b>
+      <ol style="padding-left:22px;">
+      <li>上の「写真から読み取り」を押します。</li>
+      <li>カメラが開いたら、本の裏側の「978」または「979」で始まるバーコードを明るい場所で鮮明に撮影します。</li>
+      <li>端末によっては保存済みの写真を選択する画面が開きます。その場合はバーコードの写真を選択します。</li>
+      <li>番号が読み取られたら、登録先を選んで本を登録してください。</li>
+      </ol>
+      ※写真から読み取れない場合は、再撮影するか「手動登録」をご利用ください。<br>
+      ※カメラが使えない場合も、手動登録は可能です。
+      </div>`;
     top.appendChild(cameraHelp);
 
     let lastScanTime = 0;
@@ -4386,35 +4371,39 @@ camDiv.style =
     let detectedCounts = {};
 
 Quagga.init({
+
     inputStream: {
         name: "Live",
         type: "LiveStream",
         target: document.querySelector("#camera"),
+
         constraints: {
             width: { ideal: 640 },
             height: { ideal: 480 },
             facingMode: "environment"
         }
     },
+
     numOfWorkers: 2,
+
     frequency: 10,
+
     decoder: {
         readers: ["ean_reader"]
     }
+
 }, function(err) {
 
-if (err) {
-    console.error(err);
+    if (err) {
+        console.error(err);
+        alert("カメラを起動できませんでした。\n『写真から読み取り』または手動登録をお試しください。");
+        return;
+    }
 
-    alert(
-      "カメラ起動エラー\n\n" +
-      err.name + "\n" +
-      err.message
-    );
-
-    return;
-}
-
+    if (cameraStopped) {
+        try { Quagga.stop(); } catch(e) {}
+        return;
+    }
     Quagga.start();
 
 });
@@ -4521,6 +4510,77 @@ if (status) {
 
 }
 
+
+// 写真ファイルをEAN-13として解析。Webカメラ用APIは使用しない。
+function readIsbnFromPhoto(file) {
+    if (!file || !file.type || file.type.indexOf("image/") !== 0) {
+        alert("画像ファイルを選択してください。");
+        return;
+    }
+    cameraStopped = true;
+    try { Quagga.stop(); } catch(e) {}
+    const area = document.getElementById("scan-status");
+    if (area) area.textContent = "📷 写真のバーコードを解析中...";
+    const reader = new FileReader();
+    reader.onerror = function(){
+        if(area) area.textContent = "写真を読み込めませんでした。";
+        alert("写真を読み込めませんでした。もう一度お試しください。");
+    };
+    reader.onload = function(e){
+        const src = e.target.result;
+        if (!src || typeof Quagga === "undefined") {
+            alert("読み取り機能を利用できません。手動登録をお試しください。");
+            return;
+        }
+        // サイズを変えて再試行。小さいバーコードも読み取りやすくする。
+        const sizes = [1600, 1000];
+        function attempt(i) {
+            if (i >= sizes.length) {
+                if(area) area.textContent = "バーコードを読み取れませんでした。";
+                alert("ISBNバーコードを認識できませんでした。写真を撮り直すか、手動登録をお試しください。");
+                return;
+            }
+            try {
+                Quagga.decodeSingle({
+                    src: src,
+                    numOfWorkers: 0,
+                    locate: true,
+                    inputStream: {size: sizes[i]},
+                    decoder: {readers: ["ean_reader"]}
+                }, async function(result){
+                    const code = result && result.codeResult && result.codeResult.code;
+                    if (!code || !/^97[89][0-9]{10}$/.test(code) || !isValidISBN13(code)) {
+                        attempt(i + 1);
+                        return;
+                    }
+                    if(area) area.textContent = "✅ バーコード読取完了";
+                    try {
+                        const info = await fetchBookInfo(code);
+                        if (!info) {
+                            alert("バーコードは読み取れましたが、書誌情報を取得できませんでした。手動登録をお試しください。ISBN: " + code);
+                            showManualEntryForm();
+                            const isbnField = document.getElementById("m-isbn");
+                            if(isbnField) isbnField.value = code;
+                            return;
+                        }
+                        showCameraRegisterForm(info);
+                    } catch (err) {
+                        console.error(err);
+                        alert("書誌情報の取得に失敗しました。手動登録をお試しください。ISBN: " + code);
+                        showManualEntryForm();
+                        const isbnField = document.getElementById("m-isbn");
+                        if(isbnField) isbnField.value = code;
+                    }
+                });
+            } catch (err) {
+                console.error(err);
+                attempt(i + 1);
+            }
+        }
+        attempt(0);
+    };
+    reader.readAsDataURL(file);
+}
 
 function stopCamera() {
     cameraStopped = true;
@@ -4940,7 +5000,7 @@ let title = "";
 if (level <= 5) {
 
     title =
-        "🔰新人読書家Lv" +
+        "新人読書家Lv" +
         level;
 
 } else if (level <= 10) {

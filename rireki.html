@@ -4250,6 +4250,7 @@ function isValidISBN13(isbn) {
    カメラ読み取り（ISBN）
 ----------------------------------- */
 function showCamera() {
+    photoScanToken++;
     currentScreen = "camera";
     duplicateAlertShown = false;
     cameraStopped = false;
@@ -4318,7 +4319,7 @@ camDiv.style =
     const photoBtn = document.createElement("button");
     photoBtn.type = "button";
     photoBtn.className = "round-button";
-    photoBtn.textContent = "📷 写真から読み取り";
+    photoBtn.textContent = "🖼 写真ファイルから読み取り";
     photoBtn.style = "display:block;margin:10px auto 0;min-height:44px;";
     photoBtn.onclick = function(){
         document.getElementById("isbn-photo-input").click();
@@ -4329,7 +4330,6 @@ camDiv.style =
     photoInput.id = "isbn-photo-input";
     photoInput.type = "file";
     photoInput.accept = "image/*";
-    photoInput.setAttribute("capture", "environment");
     photoInput.style.display = "none";
     photoInput.addEventListener("change", function(e){
         const file = e.target.files && e.target.files[0];
@@ -4353,14 +4353,14 @@ camDiv.style =
       <li>許可されていない場合は許可に変更し、ページを再読み込みしてからお試しください。</li>
       </ol>
       ※端末やChromeのバージョンによって操作方法は異なります。<br>
-      <b>【写真から読み取る方法】</b>
+      <b>【写真ファイルから読み取る方法】</b>
       <ol style="padding-left:22px;">
-      <li>上の「写真から読み取り」を押します。</li>
-      <li>カメラが開いたら、本の裏側の「978」または「979」で始まるバーコードを明るい場所で鮮明に撮影します。</li>
-      <li>端末によっては保存済みの写真を選択する画面が開きます。その場合はバーコードの写真を選択します。</li>
+      <li>上の「写真ファイルから読み取り」を押します。</li>
+      <li>保存済みの写真ファイル（本の裏側の「978」または「979」で始まるバーコードが鮮明に写ったもの）を選択します。</li>
+      <li>画像全体からバーコードを探し、条件を変えながら最大10回解析します。</li>
       <li>番号が読み取られたら、登録先を選んで本を登録してください。</li>
       </ol>
-      ※写真から読み取れない場合は、再撮影するか「手動登録」をご利用ください。<br>
+      ※写真から読み取れない場合は、写真を撮り直して保存してから選び直すか「手動登録」をご利用ください。<br>
       ※カメラが使えない場合も、手動登録は可能です。
       </div>`;
     top.appendChild(cameraHelp);
@@ -4396,7 +4396,7 @@ Quagga.init({
 
     if (err) {
         console.error(err);
-        alert("カメラを起動できませんでした。\n『写真から読み取り』または手動登録をお試しください。");
+        alert("カメラを起動できませんでした。\n『写真ファイルから読み取り』または手動登録をお試しください。");
         return;
     }
 
@@ -4511,78 +4511,168 @@ if (status) {
 }
 
 
-// 写真ファイルをEAN-13として解析。Webカメラ用APIは使用しない。
+// 写真ファイルの解析。画像全体から探索し、異なる条件で最大10回試す。
+let photoScanToken = 0;
 function readIsbnFromPhoto(file) {
     if (!file || !file.type || file.type.indexOf("image/") !== 0) {
         alert("画像ファイルを選択してください。");
         return;
     }
+    // 既存のライブカメラはここで停止する。写真選択にはカメラを使わない。
     cameraStopped = true;
     try { Quagga.stop(); } catch(e) {}
-    const area = document.getElementById("scan-status");
-    if (area) area.textContent = "📷 写真のバーコードを解析中...";
+    const token = ++photoScanToken;
+    const status = document.getElementById("scan-status");
+    const top = document.getElementById("top-area");
+    if (status) status.textContent = "写真のバーコードを解析する準備中...";
+
+    // 重い処理中も中止できるようにする（進行中の1回は終了を待つ）。
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "round-button";
+    cancelBtn.textContent = "写真の解析を中止";
+    cancelBtn.style = "display:block;margin:10px auto;min-height:44px;";
+    cancelBtn.addEventListener("click", function() {
+        if (token !== photoScanToken) return;
+        photoScanToken++;
+        cancelBtn.remove();
+        if (status) status.textContent = "写真の解析を中止しました。";
+    });
+    if (top) top.appendChild(cancelBtn);
+    const active = function(){ return token === photoScanToken; };
+    const finish = function(){ cancelBtn.remove(); };
+
+    if (typeof Quagga === "undefined") {
+        finish();
+        if (status) status.textContent = "読み取り機能を利用できません。";
+        alert("読み取り機能を利用できません。手動登録をお試しください。");
+        return;
+    }
     const reader = new FileReader();
     reader.onerror = function(){
-        if(area) area.textContent = "写真を読み込めませんでした。";
+        if (!active()) return;
+        finish();
+        if (status) status.textContent = "写真を読み込めませんでした。";
         alert("写真を読み込めませんでした。もう一度お試しください。");
     };
-    reader.onload = function(e){
-        const src = e.target.result;
-        if (!src || typeof Quagga === "undefined") {
-            alert("読み取り機能を利用できません。手動登録をお試しください。");
+    reader.onload = async function(e) {
+        if (!active()) return;
+        const originalSrc = e.target.result;
+        if (!originalSrc) {
+            finish();
+            alert("写真を読み込めませんでした。");
             return;
         }
-        // サイズを変えて再試行。小さいバーコードも読み取りやすくする。
-        const sizes = [1600, 1000];
-        function attempt(i) {
-            if (i >= sizes.length) {
-                if(area) area.textContent = "バーコードを読み取れませんでした。";
-                alert("ISBNバーコードを認識できませんでした。写真を撮り直すか、手動登録をお試しください。");
-                return;
-            }
-            try {
-                Quagga.decodeSingle({
-                    src: src,
-                    numOfWorkers: 0,
-                    locate: true,
-                    inputStream: {size: sizes[i]},
-                    decoder: {readers: ["ean_reader"]}
-                }, async function(result){
-                    const code = result && result.codeResult && result.codeResult.code;
-                    if (!code || !/^97[89][0-9]{10}$/.test(code) || !isValidISBN13(code)) {
-                        attempt(i + 1);
-                        return;
-                    }
-                    if(area) area.textContent = "✅ バーコード読取完了";
+        // 軽い標準設定を先に、解像度と探索密度を段階的に変える。
+        // 全試行で locate:true（画像全体を探索）。成功した時点で終了。
+        const attempts = [
+            {size:1000, patch:"medium", half:true},
+            {size:1200, patch:"medium", half:true},
+            {size:1600, patch:"medium", half:true},
+            {size:1200, patch:"small",  half:true},
+            {size:1600, patch:"small",  half:true},
+            {size:1200, patch:"small",  half:false},
+            {size:1600, patch:"small",  half:false},
+            {size:1200, patch:"medium", half:true, enhanced:true},
+            {size:1600, patch:"small",  half:true, enhanced:true},
+            {size:2000, patch:"medium", half:true}
+        ];
+        let enhancedSrc = null;
+        // 補正画像は8回目以降に限って作り、長辺1600px以内でメモリを抑える。
+        function enhanceImage() {
+            return new Promise(function(resolve) {
+                const img = new Image();
+                img.onload = function() {
                     try {
-                        const info = await fetchBookInfo(code);
-                        if (!info) {
-                            alert("バーコードは読み取れましたが、書誌情報を取得できませんでした。手動登録をお試しください。ISBN: " + code);
-                            showManualEntryForm();
-                            const isbnField = document.getElementById("m-isbn");
-                            if(isbnField) isbnField.value = code;
-                            return;
+                        const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                        const ctx = canvas.getContext("2d");
+                        if (!ctx) { resolve(null); return; }
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        const d = pixels.data;
+                        for (let i=0; i<d.length; i+=4) {
+                            // 軽いコントラスト補正。強すぎる画像加工は避ける。
+                            for (let j=0; j<3; j++) {
+                                d[i+j] = Math.max(0, Math.min(255, (d[i+j]-128)*1.25+128));
+                            }
                         }
-                        showCameraRegisterForm(info);
-                    } catch (err) {
-                        console.error(err);
-                        alert("書誌情報の取得に失敗しました。手動登録をお試しください。ISBN: " + code);
-                        showManualEntryForm();
-                        const isbnField = document.getElementById("m-isbn");
-                        if(isbnField) isbnField.value = code;
-                    }
-                });
-            } catch (err) {
-                console.error(err);
-                attempt(i + 1);
-            }
+                        ctx.putImageData(pixels, 0, 0);
+                        resolve(canvas.toDataURL("image/jpeg", 0.9));
+                        canvas.width = canvas.height = 0;
+                    } catch (err) { console.warn("画像補正に失敗", err); resolve(null); }
+                };
+                img.onerror = function() { resolve(null); };
+                img.src = originalSrc;
+            });
         }
-        attempt(0);
+        function decode(src, config) {
+            return new Promise(function(resolve) {
+                try {
+                    Quagga.decodeSingle({
+                        src: src,
+                        numOfWorkers: 0,
+                        locate: true,
+                        inputStream: {size: config.size},
+                        locator: {patchSize: config.patch, halfSample: config.half},
+                        decoder: {readers: ["ean_reader"]}
+                    }, function(result) { resolve(result); });
+                } catch(err) { console.warn("写真解析に失敗", err); resolve(null); }
+            });
+        }
+        for (let i=0; i<attempts.length; i++) {
+            if (!active()) return;
+            const config = attempts[i];
+            if (status) status.textContent = "📷 写真のバーコードを解析中... " + (i+1) + "/10";
+            // 表示更新や中止操作を受け付けられるよう、各回の開始前に処理を譲る。
+            await new Promise(function(resolve){ setTimeout(resolve, 0); });
+            if (!active()) return;
+            let src = originalSrc;
+            if (config.enhanced) {
+                if (enhancedSrc === null) enhancedSrc = await enhanceImage();
+                if (!active()) return;
+                if (!enhancedSrc) continue;
+                src = enhancedSrc;
+            }
+            const result = await decode(src, config);
+            if (!active()) return;
+            const code = result && result.codeResult && result.codeResult.code;
+            if (!code || !/^97[89][0-9]{10}$/.test(code) || !isValidISBN13(code)) continue;
+            finish();
+            if (status) status.textContent = "✅ バーコード読取完了";
+            try {
+                const info = await fetchBookInfo(code);
+                if (!active()) return;
+                if (info) {
+                    showCameraRegisterForm(info);
+                } else {
+                    alert("バーコードは読み取れましたが、書誌情報を取得できませんでした。手動登録をお試しください。ISBN: " + code);
+                    showManualEntryForm();
+                    const isbnField = document.getElementById("m-isbn");
+                    if (isbnField) isbnField.value = code;
+                }
+            } catch (err) {
+                if (!active()) return;
+                console.error(err);
+                alert("書誌情報の取得に失敗しました。手動登録をお試しください。ISBN: " + code);
+                showManualEntryForm();
+                const isbnField = document.getElementById("m-isbn");
+                if (isbnField) isbnField.value = code;
+            }
+            return;
+        }
+        if (!active()) return;
+        finish();
+        if (status) status.textContent = "バーコードを読み取れませんでした。";
+        alert("ISBNバーコードを認識できませんでした。別の写真を選ぶか、手動登録をお試しください。");
     };
     reader.readAsDataURL(file);
 }
 
 function stopCamera() {
+    photoScanToken++;
     cameraStopped = true;
 
     document.getElementById(

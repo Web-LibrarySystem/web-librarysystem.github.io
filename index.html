@@ -612,8 +612,8 @@ function renderFavoriteSlideshow(){
         cursor:pointer;
     "
 >
-    <div>お気に入りの図書館を登録してください<br>
-        なお、初めて利用される方は、下部の「初めて利用される方へ」をお読みください。スマホのホーム画面への追加方法などを記載しております。
+    <div>　ここをクリックして、お気に入りの図書館を登録してください<br>
+         　なお、初めて利用される方は、下部の「初めて利用される方へ」をお読みください。ホーム画面への追加方法などを記載しております。
 　　</div>
         `;
 
@@ -1124,7 +1124,38 @@ align-items:stretch;
 "
 >
 
-  <!-- 左 -->
+  <!-- 左：図書館一覧 -->
+
+
+<div
+style="
+width:45%;
+display:flex;
+flex-direction:column;
+gap:12px;
+"
+>
+
+
+<div
+  id="favorite-library-menu"
+  class="library-card"
+  role="button"
+  tabindex="0"
+  aria-label="図書館の登録一覧を開閉"
+  onclick="if (!event.target.closest('a, button')) toggleLibraryArea()"
+  onkeydown="if (event.target === this && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleLibraryArea(); }"
+  style="
+    cursor:pointer;
+    margin:0;
+    padding:15px;
+    display:block;
+    overflow:hidden;
+    border-radius:12px;
+"
+>
+</div>
+</div>  <!-- 右：読書ノート -->
 
 
   <div
@@ -1139,7 +1170,13 @@ gap:10px;
 
 <div
 class="library-card"
+role="link"
+tabindex="0"
+aria-label="読書ノートを開く"
+onclick="if (!event.target.closest('a')) openReadingNote()"
+onkeydown="if (event.target === this && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openReadingNote(); }"
 style="
+cursor:pointer;
 margin:0;
 display:block;
 text-decoration:none;
@@ -1209,32 +1246,7 @@ color:#333;
 </div>
 </div>
 
-  <!-- 右 -->
 
-
-<div
-style="
-width:45%;
-display:flex;
-flex-direction:column;
-gap:12px;
-"
->
-
-
-<div
-  id="favorite-library-menu"
-  class="library-card"
-  style="
-    margin:0;
-    padding:15px;
-    display:block;
-    overflow:hidden;
-    border-radius:12px;
-"
->
-</div>
-</div>
 </div>
 </div>
 </div>
@@ -1277,7 +1289,8 @@ event.stopPropagation();
 closeLibraryArea();
 "
 style="
-font-size:14px;
+font-size:15px;
+color:#000000;
 padding:4px 10px;
 border:none;
 border-radius:8px;

@@ -209,12 +209,14 @@ function renderLibraries(){
 
         card.innerHTML =
 `
-<span
+<button type="button"
 class="favorite ${isFavorite ? 'on' : 'off'}"
 onclick="toggleFavorite('${lib.id}')"
->
-★
-</span>
+aria-label="${lib.fullName}をお気に入り${isFavorite ? '解除' : '登録'}"
+aria-pressed="${isFavorite}"
+title="お気に入り${isFavorite ? '解除' : '登録'}"
+style="min-width:44px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;font-size:24px;padding:6px;box-sizing:border-box;"
+>★</button>
 
 
 <a
@@ -368,7 +370,7 @@ function renderBookStats(){
 
 const reserved =
     books.filter(
-        b => b.reserved
+        b => b.status === "wishlist" && b.reserved
     ).length;
 
 const wishlist =
@@ -440,14 +442,9 @@ statsArea.innerHTML =
 
     for(let i=5;i>=0;i--){
 
-        const d = new Date();
-
-        d.setMonth(
-            d.getMonth() - i
-        );
-
-        const month =
-            d.toISOString().substring(0,7);
+        const now = new Date();
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const month = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
 
         monthData[month] = 0;
 
@@ -587,6 +584,7 @@ function renderFavoriteSlideshow(){
         );
 
     if(!area) return;
+    if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
 
     const favorites =
         getFavorites();
@@ -595,6 +593,8 @@ function renderFavoriteSlideshow(){
         favorites.filter(
             id => slideData[id]
         );
+
+    if (slideIndex >= slides.length || slideIndex < 0) slideIndex = 0;
 
     if(slides.length === 0){
 
@@ -612,7 +612,7 @@ function renderFavoriteSlideshow(){
         cursor:pointer;
     "
 >
-    <div>　ここをクリックして、お気に入りの図書館を登録してください<br>
+    <div>　まずは、よく利用する図書館を登録しましょう（ここをクリック）<br>
          　なお、初めて利用される方は、下部の「初めて利用される方へ」をお読みください。ホーム画面への追加方法などを記載しております。
 　　</div>
         `;
@@ -665,7 +665,7 @@ style="
     font-size:13px;
     font-weight:bold;
     color:#336633;
-    margin-top:6px;13:48 2026/11/21
+    margin-top:6px;
     margin-bottom:4px;
 ">
     画像クリックで各館メニューへ移動
@@ -703,7 +703,7 @@ const slideArea =
     );
 
 slideArea.ontouchstart = function(e){
-
+    if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
     touchStartX =
         e.changedTouches[0].screenX;
 
@@ -716,6 +716,7 @@ slideArea.ontouchend = function(e){
     const diff =
         touchStartX - touchEndX;
 
+    if (slides.length <= 1) return;
     if(diff > 50){
     slideIndex =
         (slideIndex - 1 +
@@ -727,6 +728,9 @@ slideArea.ontouchend = function(e){
         (slideIndex + 1)
         % slides.length;
     draw();
+}
+if (slides.length > 1 && !slideTimer) {
+    slideTimer = setInterval(() => { slideIndex = (slideIndex + 1) % slides.length; draw(); }, 7000);
 }
 };
 

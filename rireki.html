@@ -2826,6 +2826,78 @@ function refreshAfterRegister(
 /* -----------------------------------
    手動登録フォーム
 ----------------------------------- */
+let pendingCameraBook = null;
+let statusPickerBusy = false;
+
+function openManualStatusPicker() {
+    const title = document.getElementById("m-title")?.value.trim();
+    const yomi = document.getElementById("m-yomi")?.value.trim();
+    if (!title) { alert("タイトルを入力してください"); document.getElementById("m-title").focus(); return; }
+    if (!yomi) { alert("よみを入力してください"); document.getElementById("m-yomi").focus(); return; }
+    openRegisterStatusPicker(title, "manual");
+}
+
+function openCameraStatusPicker() {
+    if (!pendingCameraBook) { alert("本の情報を取得できませんでした"); return; }
+    openRegisterStatusPicker(pendingCameraBook.title || "タイトル不明", "camera");
+}
+
+function closeRegisterStatusPicker() {
+    if (statusPickerBusy) return;
+    document.getElementById("register-status-overlay")?.remove();
+}
+
+function openRegisterStatusPicker(title, source) {
+    if (document.getElementById("register-status-overlay")) return;
+    const overlay = document.createElement("div");
+    overlay.id = "register-status-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "登録先を選択");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box";
+    const panel = document.createElement("div");
+    panel.style.cssText = "background:#fff;color:#222;border-radius:14px;padding:20px;width:min(100%,360px);max-height:90vh;overflow:auto;box-sizing:border-box;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)";
+    const heading = document.createElement("h3");
+    heading.textContent = "登録先を選択してください";
+    heading.style.margin = "0 0 12px";
+    const bookTitle = document.createElement("p");
+    bookTitle.textContent = "『" + title + "』";
+    bookTitle.style.cssText = "font-weight:bold;overflow-wrap:anywhere;margin:0 0 16px";
+    panel.append(heading,bookTitle);
+    for (const [value,label] of [["wishlist","📖 読みたい本"],["reserved","📅 予約済"],["reading","📚 読書中"],["read","✅ 読んだ本"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.style.cssText = "display:block;width:100%;padding:12px;margin:8px 0;font-size:16px;border:1px solid #aaa;border-radius:9px;background:#fff;color:#222;cursor:pointer";
+        button.addEventListener("click", () => commitRegisterStatus(value,source));
+        panel.append(button);
+    }
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "キャンセル";
+    cancel.style.cssText = "margin-top:12px;padding:10px 22px;font-size:16px;border-radius:8px;border:1px solid #888;background:#eee;color:#222";
+    cancel.addEventListener("click",closeRegisterStatusPicker);
+    panel.append(cancel);
+    overlay.append(panel);
+    overlay.addEventListener("click",e => { if(e.target===overlay) closeRegisterStatusPicker(); });
+    document.body.append(overlay);
+    cancel.focus();
+}
+
+async function commitRegisterStatus(status,source) {
+    if (statusPickerBusy) return;
+    statusPickerBusy = true;
+    try {
+        if (status === "reserved" && !confirm("実際に図書館で予約しましたか？\n\n※ここで予約済にしても、図書館で予約したことにはなりません。")) return;
+        if (source === "manual") manualSave(status);
+        else await saveCameraBook(status);
+        document.getElementById("register-status-overlay")?.remove();
+    } catch (error) {
+        console.error(error);
+        alert("登録処理に失敗しました。もう一度お試しください。");
+    } finally { statusPickerBusy = false; }
+}
+
 function showManualEntryForm() {
 currentScreen = "manual";
 const top =
@@ -2892,48 +2964,8 @@ width:90%;
 height:80px;
 "></textarea>
 </div>
-<div style="margin-bottom:12px;">
-登録先：<br>
-
-<label>
-<input
-type="radio"
-name="book-status"
-value="wishlist">
-読みたい本
-</label>
-
-<label style="margin-left:30px;">
-<input
-type="radio"
-name="book-status"
-value="reserved">
-予約済
-</label>
-
-<br>
-
-<label>
-<input
-type="radio"
-name="book-status"
-value="reading">
-読書中
-</label>
-
-<label style="margin-left:40px;">
-<input
-type="radio"
-name="book-status"
-value="read"
-checked>
-読んだ本
-</label>
-
-</div>
-
 <button
-onclick="manualSave()"
+onclick="openManualStatusPicker()"
 class="round-button">
 登録する
 </button>
@@ -3456,12 +3488,9 @@ refreshAfterRegister(
 /* -----------------------------------
    手動登録保存
 ----------------------------------- */
-function manualSave() {
+function manualSave(chosenStatus) {
 
-    const selectedStatus =
-        document.querySelector(
-            'input[name="book-status"]:checked'
-        ).value;
+    const selectedStatus = chosenStatus;
 
 const info = {
     isbn:
@@ -3576,7 +3605,6 @@ ${statusName}
 
     if (!ok) {
 
-        drawTopButtons();
         return;
 
     }
@@ -3966,6 +3994,7 @@ function importJsonBackup(event) {
 
 
 function showCameraRegisterForm(info) {
+    pendingCameraBook = { ...info };
 
     const top =
         document.getElementById("top-area");
@@ -4020,48 +4049,8 @@ ISBN：${info.isbn}
 </div>
 
 
-    <div style="margin-bottom:15px;">
-登録先：<br>
-
-<label>
-<input
-type="radio"
-name="camera-status"
-value="wishlist">
-読みたい本
-</label>
-
-<label style="margin-left:30px;">
-<input
-type="radio"
-name="camera-status"
-value="reserved">
-予約済
-</label>
-
-<br>
-
-<label>
-<input
-type="radio"
-name="camera-status"
-value="reading">
-読書中
-</label>
-
-<label style="margin-left:40px;">
-<input
-type="radio"
-name="camera-status"
-value="read"
-checked>
-読んだ本
-</label>
-
-</div>
-
     <button
-    onclick="saveCameraBook('${info.isbn}')"
+    onclick="openCameraStatusPicker()"
     class="round-button">
     登録
     </button>
@@ -4077,15 +4066,11 @@ style="margin-left:10px;">
     `;
 }
 
-async function saveCameraBook(isbn) {
+async function saveCameraBook(chosenStatus) {
 
-    const info =
-        await fetchBookInfo(isbn);
-
-    const result =
-        document.querySelector(
-            'input[name="camera-status"]:checked'
-        ).value;
+    const info = { ...pendingCameraBook };
+    if (!info || !info.isbn) throw new Error("書誌情報がありません");
+    const result = chosenStatus;
 
     info.status =
         result === "reserved"

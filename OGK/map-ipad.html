@@ -3,12 +3,12 @@
 <head>
 
 <!-- Google Analytics GA4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-NJTZM3HEJD"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-X0WQGE7JS9"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-NJTZM3HEJD');
+  gtag('config', 'G-X0WQGE7JS9');
 </script>
 
 <meta charset="UTF-8">
@@ -1080,35 +1080,47 @@ function showMenu(){
     "block";
 }
 
+// 閉館モードのタップ解除設定
+let temporaryUntil = 0;
+let extendedDay = "";
+function dayKey(now){
+    return `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+}
+function closingTime(now){
+    return (now.getDay() === 0 || now.getDay() === 6) ? 18 * 60 : 20 * 60;
+}
 function updateNightMode(){
     const now = new Date();
-    const day = now.getDay();
-    const minutes =
-        now.getHours() * 60 +
-        now.getMinutes();
-
-    const startTime = 8 * 60 + 30;
-
-    let endTime;
-    if(day === 0 || day === 6){
-        endTime = 18 * 60;
-    }else{
-        endTime = 20 * 60;
-    }
-
-    const isClosed =
-        minutes < startTime ||
-        minutes >= endTime;
-
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const end = closingTime(now);
+    // 自動開館はしない。毎日1:00以降のタップが必要。
+    const openByTap = extendedDay === dayKey(now) && minutes >= 60 && minutes < end;
+    const openTemporarily = Date.now() < temporaryUntil;
     document.getElementById("nightMode").style.display =
-        isClosed ? "flex" : "none";
+        (openByTap || openTemporarily) ? "none" : "flex";
 }
-
-window.addEventListener("load", () => {
+function handleClosedScreenTap(event){
+    event.stopPropagation();
+    const now = new Date();
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    if(minutes >= 60 && minutes < closingTime(now)){
+        extendedDay = dayKey(now);
+        temporaryUntil = 0;
+    }else{
+        temporaryUntil = Date.now() + 60000;
+    }
     updateNightMode();
-    setInterval(updateNightMode, 60000);
+}
+document.getElementById("nightMode").addEventListener("pointerdown", handleClosedScreenTap);
+// 閉館後の一時解除中は、再タップで1分間延長
+// 通常のジャンル選択や60秒後のメニュー復帰は変更しない
+document.addEventListener("pointerdown", function(){
+    if(Date.now() < temporaryUntil){
+        temporaryUntil = Date.now() + 60000;
+    }
 });
-
+updateNightMode();
+setInterval(updateNightMode, 1000);
 </script>
 
 </body>

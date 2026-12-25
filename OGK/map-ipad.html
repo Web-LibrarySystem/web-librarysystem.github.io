@@ -1053,20 +1053,21 @@ function showArea(
 
     qrArea.innerHTML = "";
 
-    new QRCode(
-        qrArea,
-        {
-            text:
-            "https://web-librarysystem.github.io/OGK/map-mobile.html?area="
-            +
-            areaIdMap[label],
+      new QRCode(
+          qrArea,
+          {
+              text:
+              "https://web-librarysystem.github.io/OGK/map-mobile.html?area="
+              +
+              areaIdMap[label],
+              width:100,
+              height:100
+          }
+      );
 
-            width:100,
-            height:100
-        }
-    );
-}
-
+      // 詳細画面を表示したら、画面の一番上へ戻す
+      window.scrollTo(0, 0);
+  }
 function showMenu(){
 
     document.getElementById(
@@ -1121,6 +1122,20 @@ document.addEventListener("pointerdown", function(){
 });
 updateNightMode();
 setInterval(updateNightMode, 1000);
+
+// Service Workerの登録
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./sw.js")
+            .then(function(registration) {
+                console.log("Service Worker登録成功", registration.scope);
+            })
+            .catch(function(error) {
+                console.error("Service Worker登録失敗", error);
+            });
+    });
+}
+
 </script>
 
 </body>

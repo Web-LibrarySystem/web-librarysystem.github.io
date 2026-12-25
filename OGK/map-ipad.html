@@ -1002,16 +1002,125 @@ const areaIdMap = {
 "新刊": "sinnkann"
 };
 
+// =====================================================
+// ジャンル選択の端末内保存とGA4への再送信
+// 未送信の記録は、このiPadのlocalStorageに保持します。
+// =====================================================
+const BOOKSHELF_QUEUE_KEY = "bookshelf_search_queue_v1";
+const BOOKSHELF_GA4_ID = "G-X0WQGE7JS9";
+let bookshelfGa4Loaded = false;
+let bookshelfGa4Loading = false;
+let bookshelfSending = false;
+
+function getBookshelfQueue() {
+    try {
+        const value = JSON.parse(localStorage.getItem(BOOKSHELF_QUEUE_KEY) || "[]");
+        return Array.isArray(value) ? value : [];
+    } catch (error) {
+        console.error("ジャンル選択履歴の読み込み失敗", error);
+        return [];
+    }
+}
+
+function setBookshelfQueue(queue) {
+    try {
+        localStorage.setItem(BOOKSHELF_QUEUE_KEY, JSON.stringify(queue));
+        return true;
+    } catch (error) {
+        console.error("ジャンル選択履歴の保存失敗", error);
+        return false;
+    }
+}
+
+function saveBookshelfSearch(label) {
+    const queue = getBookshelfQueue();
+    queue.push({
+        id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2),
+        genre: label,
+        timestamp: new Date().toISOString()
+    });
+    if (setBookshelfQueue(queue)) {
+        sendBookshelfQueue();
+    }
+}
+
+// gtag関数の存在だけでは、外部のGA4スクリプトが読み込めたとは限りません。
+function ensureBookshelfGa4() {
+    if (!navigator.onLine || bookshelfGa4Loaded || bookshelfGa4Loading) return;
+    bookshelfGa4Loading = true;
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://www.googletagmanager.com/gtag/js?id=" + BOOKSHELF_GA4_ID;
+    script.onload = function() {
+        bookshelfGa4Loaded = true;
+        bookshelfGa4Loading = false;
+        sendBookshelfQueue();
+    };
+    script.onerror = function() {
+        bookshelfGa4Loading = false;
+        script.remove();
+        console.warn("GA4に接続できません。記録は端末内に保持します。");
+    };
+    document.head.appendChild(script);
+}
+
+async function sendBookshelfQueue() {
+    if (bookshelfSending || !navigator.onLine || !bookshelfGa4Loaded ||
+        typeof gtag !== "function") return;
+    bookshelfSending = true;
+    try {
+        // 送信中に新しい操作が追加されても、IDで該当レコードだけを削除します。
+        const snapshot = getBookshelfQueue();
+        for (const item of snapshot) {
+            if (!navigator.onLine) break;
+            const callbackReceived = await new Promise(function(resolve) {
+                let settled = false;
+                const timer = setTimeout(function() { finish(false); }, 10000);
+                function finish(value) {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve(value);
+                }
+                try {
+                    gtag("event", "bookshelf_search", {
+                        genre: item.genre,
+                        recorded_at: item.timestamp,
+                        event_callback: function() { finish(true); },
+                        event_timeout: 9000
+                    });
+                } catch (error) {
+                    console.error("GA4イベント送信エラー", error);
+                    finish(false);
+                }
+            });
+            if (!callbackReceived) break;
+            const remaining = getBookshelfQueue().filter(function(record) {
+                return record.id !== item.id;
+            });
+            if (!setBookshelfQueue(remaining)) break;
+        }
+    } finally {
+        bookshelfSending = false;
+    }
+}
+
+window.addEventListener("load", ensureBookshelfGa4);
+window.addEventListener("online", ensureBookshelfGa4);
+window.addEventListener("online", sendBookshelfQueue);
+setInterval(function() {
+    if (navigator.onLine) {
+        ensureBookshelfGa4();
+        sendBookshelfQueue();
+    }
+}, 30000);
+
 function showArea(
     fileName,
     label
 ){
-    // GA4へジャンル選択イベントを送信
-    if (typeof gtag === "function") {
-        gtag('event', 'bookshelf_search', {
-            genre: label
-        });
-    }
+    // オンライン・オフラインを問わず、ジャンル選択を端末内に記録
+    saveBookshelfSearch(label);
 
     document.getElementById(
         "menu-screen"
